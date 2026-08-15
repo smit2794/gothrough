@@ -1,0 +1,50 @@
+.bus-history-container {
+  max-width: 800px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+.bus-history-title {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--color-text-heading, #111827);
+  margin-bottom: 0.25rem;
+}
+
+.bus-history-subtitle {
+  color: var(--color-text-secondary, #6b7280);
+  font-size: 0.9375rem;
+  margin-bottom: 1.5rem;
+}
+
+.history-bus-card {
+  background: #ffffff;
+  border: 1px solid var(--color-border, #e5e7eb);
+  border-radius: var(--radius-lg, 16px);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.history-bus-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--color-border, #e5e7eb);
+  padding-bottom: 0.875rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.badge-completed {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #d1d5db;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}

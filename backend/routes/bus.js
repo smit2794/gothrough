@@ -1,0 +1,535 @@
+const express = require('express');
+const router = express.Router();
+const Bus = require('../models/Bus');
+const User = require('../models/User');
+const Booking = require('../models/Booking');
+const PlatformSettings = require('../models/PlatformSettings');
+const authMiddleware = require('../middleware/auth');
+const { calculateAndUpdateBusStatus, updateBusesStatus } = require('../utils/busStatus');
+const { createNotification } = require('../utils/createNotification');
+
+// GET /api/bus/platform-info (Authenticated users - Read-only Platform Policies)
+router.get('/platform-info', authMiddleware, async (req, res) => {
+  try {
+    let settings = await PlatformSettings.findOne();
+    if (!settings) {
+      settings = new PlatformSettings({});
+      await settings.save();
+    }
+
+    return res.status(200).json({
+      platformFeePercentage: settings.platformFeePercentage ?? 5.0,
+      maxParcelWeightKg: settings.maxParcelWeightKg ?? 50,
+      defaultCancellationFee: settings.defaultCancellationFee ?? 20,
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Register a new bus (Operator only)
+router.post('/create', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only bus operators can register buses' });
+    }
+
+    const operatorUser = await User.findById(req.user.userId);
+    if (operatorUser && operatorUser.verificationStatus !== 'approved') {
+      return res.status(403).json({ message: 'Your account is pending admin verification' });
+    }
+
+    const { busNumber, journeyDate, stops, parcelCapacityKg } = req.body;
+
+    if (!journeyDate) {
+      return res.status(400).json({ message: 'Journey date is required' });
+    }
+
+    const newBus = new Bus({
+      operator: req.user.userId,
+      busNumber,
+      journeyDate: new Date(journeyDate),
+      stops,
+      parcelCapacityKg
+    });
+
+    await newBus.save();
+    res.status(201).json({ message: 'Bus registered successfully', bus: newBus });
+
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Get all buses for the logged-in operator
+router.get('/my-buses', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only bus operators can view their buses' });
+    }
+
+    const buses = await Bus.find({ operator: req.user.userId })
+      .populate('driver', 'name mobile email role')
+      .sort({ createdAt: -1 });
+
+    await updateBusesStatus(buses);
+
+    res.status(200).json({ buses });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+// Get operator's buses grouped by busNumber (Operator only)
+// Note: Registered BEFORE parameterized routes (/:id) to avoid collision
+router.get('/grouped', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only bus operators can view grouped buses' });
+    }
+
+    const { busNumber, date, place } = req.query;
+
+    const filter = { operator: req.user.userId };
+
+    if (busNumber) {
+      filter.busNumber = { $regex: busNumber, $options: 'i' };
+    }
+
+    if (place) {
+      filter['stops.placeName'] = { $regex: place, $options: 'i' };
+    }
+
+    if (date) {
+      const searchDate = new Date(date);
+      if (!isNaN(searchDate.getTime())) {
+        const startOfDay = new Date(searchDate);
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(searchDate);
+        endOfDay.setHours(23, 59, 59, 999);
+        filter.journeyDate = { $gte: startOfDay, $lte: endOfDay };
+      }
+    }
+
+    const buses = await Bus.find(filter)
+      .populate('driver', 'name mobile email role')
+      .sort({ journeyDate: -1 });
+
+    await updateBusesStatus(buses);
+
+    // Group by busNumber
+    const groupsMap = {};
+    buses.forEach((b) => {
+      const bNum = b.busNumber;
+      if (!groupsMap[bNum]) {
+        groupsMap[bNum] = [];
+      }
+      groupsMap[bNum].push(b);
+    });
+
+    const groups = Object.keys(groupsMap).map((bNum) => ({
+      busNumber: bNum,
+      journeys: groupsMap[bNum],
+    }));
+
+    res.status(200).json({ groups });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Get completed bus history for the logged-in operator
+// Note: Registered BEFORE parameterized routes (/:id) to avoid collision
+router.get('/history', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only bus operators can view bus history' });
+    }
+
+    const buses = await Bus.find({ operator: req.user.userId })
+      .populate('driver', 'name mobile email role')
+      .sort({ journeyDate: -1 });
+
+    await updateBusesStatus(buses);
+
+    const completedBuses = buses.filter((b) => b.status === 'completed');
+
+    res.status(200).json({ buses: completedBuses });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Get assigned buses for the logged-in driver (Driver only)
+// Note: Registered BEFORE parameterized routes (/:id) to avoid collision
+router.get('/my-assigned-buses', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'driver') {
+      return res.status(403).json({ message: 'Only drivers can view assigned buses' });
+    }
+
+    const buses = await Bus.find({ driver: req.user.userId })
+      .populate('operator', 'name mobile email')
+      .sort({ journeyDate: 1 });
+
+    await updateBusesStatus(buses);
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const startOfToday = new Date();
+    startOfToday.setHours(0, 0, 0, 0);
+
+    const current = [];
+    const upcoming = [];
+    const arrived = [];
+
+    buses.forEach((bus) => {
+      if (bus.cancelledByOperator) return;
+
+      if (bus.status === 'completed') {
+        // Only include buses where arrival was driver-confirmed today
+        if (
+          bus.driverConfirmedArrival &&
+          bus.arrivalConfirmedAt &&
+          new Date(bus.arrivalConfirmedAt) >= startOfToday
+        ) {
+          arrived.push(bus);
+        }
+        return;
+      }
+
+      const busDateStr = bus.journeyDate
+        ? new Date(bus.journeyDate).toISOString().split('T')[0]
+        : '';
+
+      if (busDateStr === todayStr) {
+        current.push(bus);
+      } else {
+        upcoming.push(bus);
+      }
+    });
+
+    res.status(200).json({ current, upcoming, arrived });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Assign driver to a bus (Operator only)
+router.patch('/:busId/assign-driver', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only bus operators can assign drivers' });
+    }
+
+    const { driverId } = req.body;
+
+    // Verify bus exists and belongs to requesting operator
+    const bus = await Bus.findById(req.params.busId);
+    if (!bus) {
+      return res.status(404).json({ message: 'Bus not found' });
+    }
+
+    if (bus.operator.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You do not have permission to assign drivers for this bus' });
+    }
+
+    // Verify driverId belongs to an existing User with role === 'driver' and belongs to requesting operator
+    if (driverId) {
+      const driverUser = await User.findById(driverId);
+      if (!driverUser || driverUser.role !== 'driver') {
+        return res.status(400).json({ message: 'Invalid driver selected.' });
+      }
+
+      if (driverUser.operator && driverUser.operator.toString() !== req.user.userId) {
+        return res.status(403).json({ message: 'Selected driver belongs to another operator company.' });
+      }
+
+      if (!driverUser.operator) {
+        driverUser.operator = req.user.userId;
+        await driverUser.save();
+      }
+    }
+
+    bus.driver = driverId || null;
+    await bus.save();
+
+    await bus.populate('driver', 'name mobile email role');
+
+    res.status(200).json({ message: 'Driver assigned successfully', bus });
+
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Cancel Bus (Operator only)
+// Note: Registered BEFORE parameterized routes (/:id) to avoid collision
+router.patch('/:busId/cancel', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only operators can cancel buses' });
+    }
+
+    const bus = await Bus.findById(req.params.busId);
+    if (!bus) {
+      return res.status(404).json({ message: 'Bus not found' });
+    }
+
+    if (bus.operator.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You can only cancel buses owned by your operator account' });
+    }
+
+    bus.cancelledByOperator = true;
+    await bus.save();
+
+    // Find all active bookings for this bus (where status is not already delivered or cancelled)
+    const activeBookings = await Booking.find({
+      bus: bus._id,
+      status: { $nin: ['delivered', 'cancelled'] },
+    });
+
+    let affectedCount = 0;
+    for (const booking of activeBookings) {
+      booking.status = 'cancelled';
+      booking.cancellationReason = 'bus_cancelled_by_operator';
+
+      if (booking.paymentStatus === 'paid') {
+        booking.refundNote = `Refund of ₹${booking.fare} will be processed shortly.`;
+      } else {
+        booking.refundNote = null;
+      }
+
+      await booking.save();
+
+      const notifMsg = `Your booking for bus ${bus.busNumber} was cancelled by the operator. ${booking.refundNote || ''}`.trim();
+      await createNotification(booking.customer, notifMsg, 'bus_cancelled', booking._id);
+
+      affectedCount++;
+    }
+
+    res.status(200).json({
+      message: 'Bus cancelled successfully by operator',
+      bus,
+      affectedBookingsCount: affectedCount,
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Edit a scheduled bus route/capacity (Operator only)
+router.patch('/:busId/edit', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only bus operators can edit bus details' });
+    }
+
+    const bus = await Bus.findById(req.params.busId);
+    if (!bus) {
+      return res.status(404).json({ message: 'Bus not found' });
+    }
+
+    if (bus.operator.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You can only edit your own buses' });
+    }
+
+    if (bus.status !== 'scheduled') {
+      return res.status(400).json({ message: 'Only scheduled buses (not yet departed or completed) can be edited' });
+    }
+
+    const { stops, parcelCapacityKg } = req.body;
+
+    if (stops && Array.isArray(stops)) {
+      if (stops.length < 2) {
+        return res.status(400).json({ message: 'Bus route must contain at least 2 stops' });
+      }
+      bus.stops = stops;
+    }
+
+    if (parcelCapacityKg !== undefined) {
+      const cap = Number(parcelCapacityKg);
+      if (isNaN(cap) || cap < 1) {
+        return res.status(400).json({ message: 'Capacity must be a positive number' });
+      }
+      bus.parcelCapacityKg = cap;
+    }
+
+    await bus.save();
+
+    res.status(200).json({ message: 'Scheduled bus journey updated successfully!', bus });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Driver toggles bus full capacity status (Driver only)
+// Note: Registered BEFORE parameterized routes (/:id) to avoid collision
+router.patch('/:busId/toggle-full', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'driver') {
+      return res.status(403).json({ message: 'Only assigned drivers can toggle bus capacity' });
+    }
+
+    const bus = await Bus.findById(req.params.busId);
+    if (!bus) {
+      return res.status(404).json({ message: 'Bus not found' });
+    }
+
+    if (!bus.driver || bus.driver.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You are not assigned to this bus' });
+    }
+
+    const { isFull } = req.body;
+    bus.isFull = typeof isFull === 'boolean' ? isFull : !bus.isFull;
+
+    await bus.save();
+
+    res.status(200).json({ message: `Bus capacity updated to ${bus.isFull ? 'Full' : 'Available'}`, bus });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Driver posts live stop arrival update (Driver only)
+// Note: Registered BEFORE parameterized routes (/:id) to avoid collision
+router.patch('/:busId/stop/:stopId/live-update', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'driver') {
+      return res.status(403).json({ message: 'Only assigned drivers can post live stop updates' });
+    }
+
+    const { actualTime, note } = req.body;
+
+    const bus = await Bus.findById(req.params.busId);
+    if (!bus) {
+      return res.status(404).json({ message: 'Bus not found' });
+    }
+
+    if (!bus.driver || bus.driver.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You are not assigned to this bus' });
+    }
+
+    const stop = bus.stops.id(req.params.stopId);
+    if (!stop) {
+      return res.status(404).json({ message: 'Bus stop not found' });
+    }
+
+    stop.liveUpdate = {
+      actualTime: actualTime || null,
+      note: note || null,
+      updatedAt: new Date(),
+    };
+
+    await bus.save();
+
+    res.status(200).json({ message: 'Live stop update saved successfully', bus, stop });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Get all available buses for a route (used by customers when booking)
+// Note: Placed BEFORE parameterized routes (/:id) to avoid Express route collision
+router.get('/available', async (req, res) => {
+  try {
+    const { place, date } = req.query; // optional search terms
+    const filter = {};
+
+    if (place) {
+      filter['stops.placeName'] = { $regex: place, $options: 'i' };
+    }
+
+    if (date) {
+      const searchDate = new Date(date);
+      if (!isNaN(searchDate.getTime())) {
+        const startOfDay = new Date(searchDate);
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(searchDate);
+        endOfDay.setHours(23, 59, 59, 999);
+        filter.journeyDate = { $gte: startOfDay, $lte: endOfDay };
+      }
+    } else if (!place) {
+      // Default when neither place nor date param is passed: today and tomorrow's scheduled journeys
+      const startOfToday = new Date();
+      startOfToday.setHours(0, 0, 0, 0);
+
+      const endOfTomorrow = new Date();
+      endOfTomorrow.setDate(endOfTomorrow.getDate() + 1);
+      endOfTomorrow.setHours(23, 59, 59, 999);
+
+      filter.journeyDate = { $gte: startOfToday, $lte: endOfTomorrow };
+    }
+
+    filter.cancelledByOperator = { $ne: true };
+    const buses = await Bus.find(filter);
+
+    // Recalculate status for all candidate buses
+    await updateBusesStatus(buses);
+
+    // Return buses where status is 'scheduled' OR 'in_progress' and not cancelled
+    const availableBuses = buses.filter(
+      (b) => (b.status === 'scheduled' || b.status === 'in_progress') && !b.cancelledByOperator
+    );
+
+    res.status(200).json({ buses: availableBuses });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Mark bus as arrived at destination (Driver only)
+router.patch('/:busId/mark-arrived', authMiddleware, async (req, res) => {
+  try {
+    // 1. Role check
+    if (req.user.role !== 'driver') {
+      return res.status(403).json({ message: 'Only drivers can mark bus arrival' });
+    }
+
+    const bus = await Bus.findById(req.params.busId);
+    if (!bus) {
+      return res.status(404).json({ message: 'Bus not found' });
+    }
+
+    // 2. Driver assignment check (must be assigned driver)
+    if (!bus.driver || bus.driver.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You are not the assigned driver for this bus' });
+    }
+
+    // 3. Status checks
+    if (bus.cancelledByOperator) {
+      return res.status(400).json({ message: 'Cannot mark arrival on a cancelled bus journey' });
+    }
+
+    if (bus.status === 'completed') {
+      return res.status(400).json({ message: 'Bus journey is already completed' });
+    }
+
+    bus.driverConfirmedArrival = true;
+    bus.arrivalConfirmedAt = new Date();
+    bus.status = 'completed';
+
+    await bus.save();
+
+    res.status(200).json({
+      message: 'Bus marked as arrived at final destination successfully',
+      bus,
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Fetch a single bus by ID (public route — placed last)
+router.get('/:id', async (req, res) => {
+  try {
+    const bus = await Bus.findById(req.params.id);
+    if (!bus) return res.status(404).json({ message: 'Bus not found' });
+
+    await calculateAndUpdateBusStatus(bus);
+
+    res.status(200).json({ bus });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+module.exports = router;

@@ -1,0 +1,76 @@
+/* Placeholder dashboard shared styles */
+.dash-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--space-6);
+  background: var(--color-bg);
+}
+
+.dash-placeholder-card {
+  text-align: center;
+  max-width: 460px;
+  padding: var(--space-12) var(--space-8);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  animation: fadeInUp 0.5s var(--ease-out);
+}
+
+.dash-placeholder-icon {
+  font-size: 3rem;
+  margin-bottom: var(--space-4);
+}
+
+.dash-placeholder-card h1 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: var(--space-2);
+}
+
+.dash-placeholder-role {
+  display: inline-block;
+  padding: 4px 12px;
+  background: var(--gt-orange-50);
+  color: var(--gt-orange-600);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--gt-orange-200);
+  margin-bottom: var(--space-4);
+}
+
+.dash-placeholder-desc {
+  font-size: 0.9375rem;
+  color: var(--color-text-secondary);
+  line-height: 1.6;
+  margin-bottom: var(--space-8);
+}
+
+.dash-placeholder-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.dash-placeholder-logout {
+  padding: 10px 22px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  font-family: var(--font-sans);
+  color: var(--color-error);
+  background: var(--color-error-bg);
+  border: 1px solid rgba(220, 38, 38, 0.15);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.dash-placeholder-logout:hover {
+  background: rgba(220, 38, 38, 0.12);
+  transform: translateY(-1px);
+}

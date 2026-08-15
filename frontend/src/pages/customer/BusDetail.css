@@ -1,0 +1,371 @@
+.bus-detail-container {
+  max-width: 860px;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+/* Back Button */
+.btn-back-link {
+  background: none;
+  border: none;
+  color: var(--gt-orange-600, #ea580c);
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 1.25rem;
+  font-size: 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.15s ease;
+}
+
+.btn-back-link:hover {
+  transform: translateX(-3px);
+}
+
+/* Header Summary Card */
+.bus-header-card {
+  background: linear-gradient(135deg, var(--gt-navy-900, #0a1628), var(--gt-navy-800, #0f1b2d));
+  color: #ffffff;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 8px 24px rgba(10, 22, 40, 0.18);
+  margin-bottom: 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.bus-header-left {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.bus-number-badge {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--gt-orange-400, #f39c12);
+  display: flex;
+  align-items: center;
+}
+
+.bus-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #ffffff;
+  margin: 2px 0 0;
+}
+
+.bus-subtitle {
+  font-size: 0.875rem;
+  color: #cbd5e1;
+  margin: 0;
+}
+
+.capacity-badge {
+  background: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+/* Route Stops Stepper Section */
+.stops-section {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 1.5rem;
+  margin-bottom: 1.75rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.stops-section-title {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 0 0 4px;
+}
+
+.stops-section-desc {
+  font-size: 0.875rem;
+  color: #64748b;
+  margin: 0 0 1.25rem;
+}
+
+.selection-error-banner {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  margin-bottom: 1.25rem;
+}
+
+.route-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.stops-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.stop-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 12px;
+  transition: all 0.2s ease;
+  gap: 1rem;
+}
+
+.stop-card:hover {
+  border-color: #cbd5e1;
+}
+
+.timeline-node {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #334155;
+  font-weight: 800;
+  font-size: 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.timeline-node--handover {
+  background: #10b981 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+}
+
+.timeline-node--collection {
+  background: #ea580c !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.2);
+}
+
+.timeline-node--passed {
+  background: #f1f5f9;
+  color: #94a3b8;
+}
+
+.stop-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stop-place {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.stop-time {
+  font-size: 0.85rem;
+  color: #475569;
+  font-weight: 600;
+}
+
+.stop-km {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  font-weight: 500;
+}
+
+.stop-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.stop-select-btn {
+  padding: 0.45rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  border-radius: 8px;
+  cursor: pointer;
+  border: 1.5px solid transparent;
+  transition: all 0.15s ease;
+}
+
+.stop-select-btn--outline-handover {
+  background: #ffffff;
+  border-color: #10b981;
+  color: #059669;
+}
+
+.stop-select-btn--outline-handover:hover {
+  background: #059669;
+  color: #ffffff;
+}
+
+.stop-select-btn--outline-collection {
+  background: #ffffff;
+  border-color: #ea580c;
+  color: #ea580c;
+}
+
+.stop-select-btn--outline-collection:hover {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+.stop-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.45rem 0.875rem;
+  border-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.stop-badge--handover {
+  background: #10b981;
+  color: #ffffff;
+}
+
+.stop-badge--collection {
+  background: #ea580c;
+  color: #ffffff;
+}
+
+/* Fare Box Banner */
+.fare-estimate-box {
+  background: linear-gradient(135deg, var(--gt-navy-900, #0a1628), var(--gt-navy-800, #0f1b2d));
+  color: #ffffff;
+  padding: 1.25rem 1.75rem;
+  border-radius: 16px;
+  margin-bottom: 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 0 6px 18px rgba(10, 22, 40, 0.15);
+}
+
+.fare-estimate-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fare-distance {
+  font-size: 0.9rem;
+  color: #cbd5e1;
+}
+
+.fare-amount {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--gt-orange-400, #f39c12);
+}
+
+/* Booking Form */
+.booking-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 16px;
+  padding: 1.75rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.form-control {
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.form-control:focus {
+  border-color: var(--gt-orange-500, #ea580c);
+  box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.15);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.submit-booking-btn {
+  background: linear-gradient(135deg, var(--gt-orange-500, #ea580c), #c2410c);
+  color: #ffffff;
+  border: none;
+  padding: 1rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 0.5rem;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+}
+
+.submit-booking-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.45);
+}
+
+.submit-booking-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+@media (max-width: 640px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+  .stop-card {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .stop-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .fare-estimate-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}

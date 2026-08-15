@@ -1,0 +1,49 @@
+/* Login & Register shared form styles */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* Server error / success alerts */
+.auth-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+  font-weight: 500;
+  animation: fadeInUp 0.3s var(--ease-out);
+}
+
+.auth-alert--error {
+  background: var(--color-error-bg);
+  color: var(--color-error);
+  border: 1px solid rgba(220, 38, 38, 0.15);
+}
+
+.auth-alert--success {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid rgba(22, 163, 74, 0.15);
+}
+
+/* Footer link */
+.auth-footer-text {
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  margin-top: var(--space-2);
+}
+
+.auth-footer-link {
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.auth-footer-link:hover {
+  color: var(--color-accent-hover);
+  text-decoration: underline;
+}
