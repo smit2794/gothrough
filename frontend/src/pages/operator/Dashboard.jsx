@@ -388,6 +388,47 @@ export default function OperatorDashboard() {
               </div>
             </div>
           )}
+
+          {/* Optional Branch Revenue Breakdown Table */}
+          {!loading && metrics?.branchBreakdown && metrics.branchBreakdown.length > 1 && (
+            <div style={{ marginTop: '1.5rem', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '1.25rem', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
+                <h3 style={{ fontSize: '1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
+                  🏢 Company Revenue Breakdown by Branch
+                </h3>
+                <span style={{ fontSize: '0.75rem', color: '#64748b', background: '#f1f5f9', padding: '3px 10px', borderRadius: '12px', fontWeight: 600 }}>
+                  {metrics.branchBreakdown.length} Accounts
+                </span>
+              </div>
+
+              <div style={{ overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.875rem' }}>
+                  <thead>
+                    <tr style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#64748b', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      <th style={{ padding: '10px 12px' }}>Branch / Office Account</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'center' }}>Paid Bookings</th>
+                      <th style={{ padding: '10px 12px', textAlign: 'right' }}>Total Revenue</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metrics.branchBreakdown.map((b) => (
+                      <tr key={b.operatorId} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                        <td style={{ padding: '10px 12px', fontWeight: 700, color: '#0f172a' }}>
+                          🏢 {b.name} {b.operatorId === user?._id && <span style={{ fontSize: '0.75rem', color: '#ea580c' }}>(You)</span>}
+                        </td>
+                        <td style={{ padding: '10px 12px', textAlign: 'center', fontWeight: 600, color: '#475569' }}>
+                          {b.bookingsCount}
+                        </td>
+                        <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 800, color: '#166534' }}>
+                          ₹{(b.totalRevenue || 0).toLocaleString()}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

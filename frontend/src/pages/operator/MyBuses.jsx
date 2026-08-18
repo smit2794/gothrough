@@ -3,10 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import OperatorHeader from './OperatorHeader';
 import { getBusStatusStyle } from '../../utils/statusStyles';
+import { useAuth } from '../../context/AuthContext';
 import './MyBuses.css';
 
 function MyBuses() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+
 
   const [groups, setGroups] = useState([]);
   const [drivers, setDrivers] = useState([]);
@@ -182,6 +185,21 @@ function MyBuses() {
             <span className="jcard__badge" style={{ background: st.bg, color: st.color, borderColor: st.border }}>
               {st.icon} {st.label}
             </span>
+            {bus.operator?.name && (user?.parentOperator || (bus.operator._id && bus.operator._id.toString() !== user?._id?.toString())) && (
+              <span
+                style={{
+                  background: '#fef3c7',
+                  color: '#92400e',
+                  border: '1px solid #fcd34d',
+                  borderRadius: '20px',
+                  padding: '3px 10px',
+                  fontSize: '0.72rem',
+                  fontWeight: 700,
+                }}
+              >
+                🏢 Added by: {bus.operator._id?.toString() === user?._id?.toString() ? 'You' : bus.operator.name}
+              </span>
+            )}
             {bus.status === 'completed' && !isCancelled && (
               <span
                 style={{
@@ -195,11 +213,10 @@ function MyBuses() {
                 }}
               >
                 {bus.driverConfirmedArrival
-                  ? `✅ Driver-confirmed arrival${
-                      bus.arrivalConfirmedAt
-                        ? ` at ${new Date(bus.arrivalConfirmedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
-                        : ''
-                    }`
+                  ? `✅ Driver-confirmed arrival${bus.arrivalConfirmedAt
+                    ? ` at ${new Date(bus.arrivalConfirmedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`
+                    : ''
+                  }`
                   : '⏱ Auto-completed'}
               </span>
             )}
@@ -348,7 +365,7 @@ function MyBuses() {
         {error && <div className="mb-error">⚠️ {error}</div>}
 
         {/* Skeleton */}
-        {loading && <>{[1,2,3].map(i => <SkeletonCard key={i} />)}</>}
+        {loading && <>{[1, 2, 3].map(i => <SkeletonCard key={i} />)}</>}
 
         {/* Empty */}
         {!loading && !error && groups.length === 0 && (

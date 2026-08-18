@@ -230,8 +230,54 @@ router.get('/users', authMiddleware, async (req, res) => {
       ];
     }
 
-    const users = await User.find(filter).select('-password').sort({ createdAt: -1 });
-    return res.status(200).json({ users });
+    const users = await User.find(filter)
+      .populate('parentOperator', 'name email')
+      .select('-password')
+      .sort({ createdAt: -1 });
+
+    const customers = users.filter((u) => u.role === 'customer');
+    const drivers = users.filter((u) => u.role === 'driver');
+    const operators = users.filter((u) => u.role === 'operator');
+
+    const operatorCompanies = [];
+    const parentMap = {};
+
+    // First pass: add all parent operators
+    operators.forEach((op) => {
+      if (!op.parentOperator) {
+        const pObj = { parent: op, branches: [] };
+        parentMap[op._id.toString()] = pObj;
+        operatorCompanies.push(pObj);
+      }
+    });
+
+    // Second pass: attach branches to parent or handle search-isolated branches
+    operators.forEach((op) => {
+      if (op.parentOperator) {
+        const parentId = op.parentOperator._id
+          ? op.parentOperator._id.toString()
+          : op.parentOperator.toString();
+
+        if (parentMap[parentId]) {
+          parentMap[parentId].branches.push(op);
+        } else {
+          // Parent omitted due to search filter, render branch under parent company entry
+          operatorCompanies.push({
+            parent: {
+              _id: parentId,
+              name: op.parentOperator.name || 'Parent Company',
+              email: op.parentOperator.email || '',
+              role: 'operator',
+              verificationStatus: 'approved',
+              isPartial: true,
+            },
+            branches: [op],
+          });
+        }
+      }
+    });
+
+    return res.status(200).json({ users, customers, drivers, operatorCompanies });
   } catch (err) {
     return res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -352,7 +398,11 @@ router.get('/customers/:customerId/bookings', authMiddleware, async (req, res) =
       .populate({
         path: 'bus',
         populate: [
-          { path: 'operator', select: 'name email mobile' },
+          {
+            path: 'operator',
+            select: 'name email mobile parentOperator',
+            populate: { path: 'parentOperator', select: 'name email' },
+          },
           { path: 'driver', select: 'name mobile' },
         ],
       })
@@ -364,14 +414,14 @@ router.get('/customers/:customerId/bookings', authMiddleware, async (req, res) =
   }
 });
 
-// GET /api/admin/buses (Admin only, filterable)
+// GET /api/admin/buses (Admin only, filterable & grouped by busNumber)
 router.get('/buses', authMiddleware, async (req, res) => {
   try {
     if (req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Access denied. Admin role required.' });
     }
 
-    const { status, operator } = req.query;
+    const { status, operator, busNumber, date, place } = req.query;
     const filter = {};
 
     if (status && status !== 'all') {
@@ -382,14 +432,52 @@ router.get('/buses', authMiddleware, async (req, res) => {
       filter.operator = operator;
     }
 
+    if (busNumber && busNumber.trim()) {
+      filter.busNumber = { $regex: busNumber.trim(), $options: 'i' };
+    }
+
+    if (place && place.trim()) {
+      filter['stops.placeName'] = { $regex: place.trim(), $options: 'i' };
+    }
+
+    if (date) {
+      const searchDate = new Date(date);
+      if (!isNaN(searchDate.getTime())) {
+        const startOfDay = new Date(searchDate);
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(searchDate);
+        endOfDay.setHours(23, 59, 59, 999);
+        filter.journeyDate = { $gte: startOfDay, $lte: endOfDay };
+      }
+    }
+
     const buses = await Bus.find(filter)
-      .populate('operator', 'name email mobile')
+      .populate({
+        path: 'operator',
+        select: 'name email mobile parentOperator',
+        populate: { path: 'parentOperator', select: 'name email' },
+      })
       .populate('driver', 'name mobile email')
-      .sort({ createdAt: -1 });
+      .sort({ journeyDate: -1, createdAt: -1 });
 
     await updateBusesStatus(buses);
 
-    return res.status(200).json({ buses });
+    // Group by busNumber
+    const groupsMap = {};
+    buses.forEach((b) => {
+      const bNum = b.busNumber;
+      if (!groupsMap[bNum]) {
+        groupsMap[bNum] = [];
+      }
+      groupsMap[bNum].push(b);
+    });
+
+    const groups = Object.keys(groupsMap).map((bNum) => ({
+      busNumber: bNum,
+      journeys: groupsMap[bNum],
+    }));
+
+    return res.status(200).json({ groups, buses });
   } catch (err) {
     return res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -417,7 +505,11 @@ router.get('/issues', authMiddleware, async (req, res) => {
       .populate('reportedBy', 'name email mobile role')
       .populate({
         path: 'bus',
-        populate: { path: 'operator', select: 'name email mobile' },
+        populate: {
+          path: 'operator',
+          select: 'name email mobile parentOperator',
+          populate: { path: 'parentOperator', select: 'name email' },
+        },
       })
       .populate('relatedBookingId')
       .sort({ createdAt: -1 });

@@ -7,6 +7,7 @@ const Issue = require('../models/Issue');
 const Bus = require('../models/Bus');
 const Booking = require('../models/Booking');
 const { createNotification } = require('../utils/createNotification');
+const { getOperatorScopeIds } = require('../utils/getOperatorScope');
 
 // ---------------------------------------------------------------------
 // STATIC / NAMED ROUTES (Must be placed before parameterized routes)
@@ -86,14 +87,15 @@ router.get('/my-reports', authMiddleware, async (req, res) => {
   }
 });
 
-// Get all issues for buses belonging to the logged-in operator (Operator only)
+// Get all issues for buses belonging to the logged-in operator's company (Operator only)
 router.get('/operator-issues', authMiddleware, async (req, res) => {
   try {
     if (req.user.role !== 'operator') {
       return res.status(403).json({ message: 'Only operators can view reported bus issues' });
     }
 
-    const operatorBuses = await Bus.find({ operator: req.user.userId }).select('_id');
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    const operatorBuses = await Bus.find({ operator: { $in: scopeIds } }).select('_id');
     const busIds = operatorBuses.map((b) => b._id);
 
     const issues = await Issue.find({ bus: { $in: busIds } })
@@ -126,8 +128,9 @@ router.patch('/:issueId/resolve', authMiddleware, async (req, res) => {
       return res.status(404).json({ message: 'Issue not found' });
     }
 
-    if (issue.bus.operator.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'You can only resolve issues for your own buses' });
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    if (!scopeIds.includes(issue.bus.operator.toString())) {
+      return res.status(403).json({ message: 'You can only resolve issues for your company buses' });
     }
 
     issue.status = 'resolved';

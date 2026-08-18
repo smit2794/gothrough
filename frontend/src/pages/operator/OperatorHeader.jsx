@@ -27,6 +27,7 @@ export default function OperatorHeader() {
     { to: '/operator/drivers',      label: 'Drivers',       exact: true  },
     { to: '/operator/join-requests', label: 'Join Requests', exact: true },
     { to: '/operator/profile',      label: 'Profile',       exact: true  },
+    ...(!user?.parentOperator ? [{ to: '/operator/manage-branches', label: 'Manage Branches', exact: true }] : []),
   ];
 
   const isActive = (link) =>

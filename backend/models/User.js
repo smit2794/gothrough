@@ -17,6 +17,7 @@ const userSchema = new mongoose.Schema({
   },
   isSuspended: { type: Boolean, default: false },
   operator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  parentOperator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   resetPasswordToken: { type: String, default: null },
   resetPasswordExpires: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now }

@@ -32,6 +32,7 @@ import OperatorProfile from './pages/operator/Profile';
 import OperatorIssues from './pages/operator/Issues';
 import OperatorDrivers from './pages/operator/Drivers';
 import OperatorJoinRequests from './pages/operator/JoinRequests';
+import ManageBranches from './pages/operator/ManageBranches';
 
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -117,6 +118,7 @@ function App() {
         <Route path="/operator/issues" element={<ProtectedRoute allowedRoles={['operator']}><OperatorIssues /></ProtectedRoute>} />
         <Route path="/operator/drivers" element={<ProtectedRoute allowedRoles={['operator']}><OperatorDrivers /></ProtectedRoute>} />
         <Route path="/operator/join-requests" element={<ProtectedRoute allowedRoles={['operator']}><OperatorJoinRequests /></ProtectedRoute>} />
+        <Route path="/operator/manage-branches" element={<ProtectedRoute allowedRoles={['operator']}><ManageBranches /></ProtectedRoute>} />
         <Route path="/operator/profile" element={<ProtectedRoute allowedRoles={['operator']}><OperatorProfile /></ProtectedRoute>} />
 
         {/* Admin */}

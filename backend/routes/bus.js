@@ -7,6 +7,7 @@ const PlatformSettings = require('../models/PlatformSettings');
 const authMiddleware = require('../middleware/auth');
 const { calculateAndUpdateBusStatus, updateBusesStatus } = require('../utils/busStatus');
 const { createNotification } = require('../utils/createNotification');
+const { getOperatorScopeIds } = require('../utils/getOperatorScope');
 
 // GET /api/bus/platform-info (Authenticated users - Read-only Platform Policies)
 router.get('/platform-info', authMiddleware, async (req, res) => {
@@ -61,15 +62,17 @@ router.post('/create', authMiddleware, async (req, res) => {
   }
 });
 
-// Get all buses for the logged-in operator
+// Get all buses for the logged-in operator's company scope
 router.get('/my-buses', authMiddleware, async (req, res) => {
   try {
     if (req.user.role !== 'operator') {
       return res.status(403).json({ message: 'Only bus operators can view their buses' });
     }
 
-    const buses = await Bus.find({ operator: req.user.userId })
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    const buses = await Bus.find({ operator: { $in: scopeIds } })
       .populate('driver', 'name mobile email role')
+      .populate('operator', 'name mobile email')
       .sort({ createdAt: -1 });
 
     await updateBusesStatus(buses);
@@ -79,7 +82,8 @@ router.get('/my-buses', authMiddleware, async (req, res) => {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
-// Get operator's buses grouped by busNumber (Operator only)
+
+// Get operator company's buses grouped by busNumber (Operator only)
 // Note: Registered BEFORE parameterized routes (/:id) to avoid collision
 router.get('/grouped', authMiddleware, async (req, res) => {
   try {
@@ -88,8 +92,9 @@ router.get('/grouped', authMiddleware, async (req, res) => {
     }
 
     const { busNumber, date, place } = req.query;
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
 
-    const filter = { operator: req.user.userId };
+    const filter = { operator: { $in: scopeIds } };
 
     if (busNumber) {
       filter.busNumber = { $regex: busNumber, $options: 'i' };
@@ -112,6 +117,7 @@ router.get('/grouped', authMiddleware, async (req, res) => {
 
     const buses = await Bus.find(filter)
       .populate('driver', 'name mobile email role')
+      .populate('operator', 'name mobile email')
       .sort({ journeyDate: -1 });
 
     await updateBusesStatus(buses);
@@ -137,7 +143,7 @@ router.get('/grouped', authMiddleware, async (req, res) => {
   }
 });
 
-// Get completed bus history for the logged-in operator
+// Get completed bus history for the logged-in operator's company
 // Note: Registered BEFORE parameterized routes (/:id) to avoid collision
 router.get('/history', authMiddleware, async (req, res) => {
   try {
@@ -145,8 +151,10 @@ router.get('/history', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Only bus operators can view bus history' });
     }
 
-    const buses = await Bus.find({ operator: req.user.userId })
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    const buses = await Bus.find({ operator: { $in: scopeIds } })
       .populate('driver', 'name mobile email role')
+      .populate('operator', 'name mobile email')
       .sort({ journeyDate: -1 });
 
     await updateBusesStatus(buses);
@@ -221,30 +229,32 @@ router.patch('/:busId/assign-driver', authMiddleware, async (req, res) => {
     }
 
     const { driverId } = req.body;
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
 
-    // Verify bus exists and belongs to requesting operator
+    // Verify bus exists and belongs to requesting operator's company scope
     const bus = await Bus.findById(req.params.busId);
     if (!bus) {
       return res.status(404).json({ message: 'Bus not found' });
     }
 
-    if (bus.operator.toString() !== req.user.userId) {
+    if (!scopeIds.includes(bus.operator.toString())) {
       return res.status(403).json({ message: 'You do not have permission to assign drivers for this bus' });
     }
 
-    // Verify driverId belongs to an existing User with role === 'driver' and belongs to requesting operator
+    // Verify driverId belongs to an existing User with role === 'driver' and belongs to requesting operator company
     if (driverId) {
       const driverUser = await User.findById(driverId);
       if (!driverUser || driverUser.role !== 'driver') {
         return res.status(400).json({ message: 'Invalid driver selected.' });
       }
 
-      if (driverUser.operator && driverUser.operator.toString() !== req.user.userId) {
+      if (driverUser.operator && !scopeIds.includes(driverUser.operator.toString())) {
         return res.status(403).json({ message: 'Selected driver belongs to another operator company.' });
       }
 
       if (!driverUser.operator) {
-        driverUser.operator = req.user.userId;
+        const parentId = scopeIds[0];
+        driverUser.operator = parentId;
         await driverUser.save();
       }
     }
@@ -269,13 +279,14 @@ router.patch('/:busId/cancel', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Only operators can cancel buses' });
     }
 
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
     const bus = await Bus.findById(req.params.busId);
     if (!bus) {
       return res.status(404).json({ message: 'Bus not found' });
     }
 
-    if (bus.operator.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'You can only cancel buses owned by your operator account' });
+    if (!scopeIds.includes(bus.operator.toString())) {
+      return res.status(403).json({ message: 'You can only cancel buses owned by your operator company' });
     }
 
     bus.cancelledByOperator = true;
@@ -323,13 +334,14 @@ router.patch('/:busId/edit', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Only bus operators can edit bus details' });
     }
 
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
     const bus = await Bus.findById(req.params.busId);
     if (!bus) {
       return res.status(404).json({ message: 'Bus not found' });
     }
 
-    if (bus.operator.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'You can only edit your own buses' });
+    if (!scopeIds.includes(bus.operator.toString())) {
+      return res.status(403).json({ message: 'You can only edit buses owned by your operator company' });
     }
 
     if (bus.status !== 'scheduled') {

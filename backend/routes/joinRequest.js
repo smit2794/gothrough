@@ -3,6 +3,7 @@ const router = express.Router();
 const JoinRequest = require('../models/JoinRequest');
 const User = require('../models/User');
 const authMiddleware = require('../middleware/auth');
+const { getOperatorScopeIds } = require('../utils/getOperatorScope');
 
 // GET /api/join-request/operators (Driver-only: Browse approved operators)
 router.get('/operators', authMiddleware, async (req, res) => {
@@ -14,6 +15,7 @@ router.get('/operators', authMiddleware, async (req, res) => {
     const operators = await User.find({
       role: 'operator',
       verificationStatus: 'approved',
+      parentOperator: null,
     }).select('_id name email mobile');
 
     return res.status(200).json({ operators });
@@ -105,15 +107,16 @@ router.get('/my-request', authMiddleware, async (req, res) => {
   }
 });
 
-// GET /api/join-request/incoming (Operator-only: Pending join requests)
+// GET /api/join-request/incoming (Operator-only: Pending join requests across company scope)
 router.get('/incoming', authMiddleware, async (req, res) => {
   try {
     if (req.user.role !== 'operator') {
       return res.status(403).json({ message: 'Only operators can view incoming join requests' });
     }
 
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
     const requests = await JoinRequest.find({
-      operator: req.user.userId,
+      operator: { $in: scopeIds },
       status: 'pending',
     })
       .populate('driver', 'name mobile email')
@@ -142,7 +145,8 @@ router.patch('/:requestId/respond', authMiddleware, async (req, res) => {
       return res.status(404).json({ message: 'Join request not found' });
     }
 
-    if (joinRequest.operator.toString() !== req.user.userId) {
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    if (!scopeIds.includes(joinRequest.operator.toString())) {
       return res.status(403).json({ message: 'You do not have permission to respond to this request' });
     }
 
@@ -155,9 +159,11 @@ router.patch('/:requestId/respond', authMiddleware, async (req, res) => {
     await joinRequest.save();
 
     if (decision === 'approved') {
-      // Set driver's operator association
+      // Associate driver with the top-level parent company ID for company-wide sharing
+      const targetOp = await User.findById(joinRequest.operator);
+      const parentId = targetOp?.parentOperator || targetOp?._id || req.user.userId;
       await User.findByIdAndUpdate(joinRequest.driver, {
-        operator: req.user.userId,
+        operator: parentId,
       });
     }
 

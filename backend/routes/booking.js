@@ -7,6 +7,7 @@ const authMiddleware = require('../middleware/auth');
 const { checkAndAutoCancelBookings } = require('../utils/bookingTimeout');
 const { createNotification } = require('../utils/createNotification');
 const { sendOtpEmail } = require('../utils/sendOtpEmail');
+const { getOperatorScopeIds } = require('../utils/getOperatorScope');
 
 // Create a new booking (Customer only)
 router.post('/create', authMiddleware, async (req, res) => {
@@ -254,7 +255,8 @@ router.get('/bus/:busId', authMiddleware, async (req, res) => {
       return res.status(404).json({ message: 'Bus not found' });
     }
 
-    const isOperator = req.user.role === 'operator' && bus.operator.toString() === req.user.userId;
+    const scopeIds = req.user.role === 'operator' ? await getOperatorScopeIds(req.user.userId) : [];
+    const isOperator = req.user.role === 'operator' && scopeIds.includes(bus.operator.toString());
     const isDriver = req.user.role === 'driver' && bus.driver?.toString() === req.user.userId;
 
     if (!isOperator && !isDriver) {
@@ -280,8 +282,19 @@ router.get('/operator-revenue', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Only bus operators can access revenue statistics' });
     }
 
-    const operatorBuses = await Bus.find({ operator: req.user.userId }).select('_id');
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    const operatorBuses = await Bus.find({ operator: { $in: scopeIds } })
+      .select('_id operator')
+      .populate('operator', 'name email');
+
     const busIds = operatorBuses.map((b) => b._id);
+    const busOperatorMap = {};
+    operatorBuses.forEach((b) => {
+      busOperatorMap[b._id.toString()] = {
+        operatorId: b.operator?._id?.toString() || b.operator?.toString(),
+        operatorName: b.operator?.name || 'Operator',
+      };
+    });
 
     const paidBookings = await Booking.find({
       bus: { $in: busIds },
@@ -297,6 +310,27 @@ router.get('/operator-revenue', authMiddleware, async (req, res) => {
     const thisMonthPaidBookings = paidBookings.filter((b) => new Date(b.createdAt) >= firstDayOfMonth);
     const thisMonthRevenue = thisMonthPaidBookings.reduce((sum, b) => sum + (b.fare || 0), 0);
     const thisMonthBookingsCount = thisMonthPaidBookings.length;
+
+    // Optional breakdown by branch account
+    const branchBreakdownMap = {};
+    paidBookings.forEach((b) => {
+      const busInfo = busOperatorMap[b.bus?.toString()];
+      if (busInfo && busInfo.operatorId) {
+        const opId = busInfo.operatorId;
+        if (!branchBreakdownMap[opId]) {
+          branchBreakdownMap[opId] = {
+            operatorId: opId,
+            name: busInfo.operatorName,
+            totalRevenue: 0,
+            bookingsCount: 0,
+          };
+        }
+        branchBreakdownMap[opId].totalRevenue += b.fare || 0;
+        branchBreakdownMap[opId].bookingsCount += 1;
+      }
+    });
+
+    const branchBreakdown = Object.values(branchBreakdownMap);
 
     const revenueByMethod = {
       online: 0,
@@ -324,7 +358,8 @@ router.get('/operator-revenue', authMiddleware, async (req, res) => {
       totalPaidBookings,
       thisMonthRevenue,
       thisMonthBookingsCount,
-      revenueByMethod
+      revenueByMethod,
+      branchBreakdown,
     });
 
   } catch (err) {
@@ -341,9 +376,10 @@ router.get('/bus-number/:busNumber', authMiddleware, async (req, res) => {
     }
 
     const { date, place } = req.query;
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
 
     const matchingBuses = await Bus.find({
-      operator: req.user.userId,
+      operator: { $in: scopeIds },
       busNumber: req.params.busNumber
     }).select('_id journeyDate stops');
 
@@ -387,10 +423,11 @@ router.get('/operator-history', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Only bus operators can view journey history' });
     }
 
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
     const operatorBuses = await Bus.find({
-      operator: req.user.userId,
+      operator: { $in: scopeIds },
       status: 'completed'
-    }).populate('driver', 'name mobile email').sort({ journeyDate: -1 });
+    }).populate('driver', 'name mobile email').populate('operator', 'name email').sort({ journeyDate: -1 });
 
     res.status(200).json({ buses: operatorBuses });
   } catch (err) {
