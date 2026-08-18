@@ -452,6 +452,11 @@ export default function MyBookings() {
                       📞 {booking.receiverMobile}
                     </a>
                   </div>
+                  {booking.receiverEmail && (
+                    <div style={{ fontSize: '0.8125rem', color: '#64748b', marginTop: '2px' }}>
+                      ✉️ {booking.receiverEmail}
+                    </div>
+                  )}
                 </div>
 
                 <div style={{ background: '#f8fafc', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
@@ -490,6 +495,11 @@ export default function MyBookings() {
                         <div style={{ fontWeight: 900, fontSize: '1.35rem', color: '#065f46', letterSpacing: '0.12em', fontFamily: 'monospace' }}>
                           🔑 {booking.otp}
                         </div>
+                        {booking.receiverEmail && (
+                          <div style={{ fontSize: '0.725rem', color: '#047857', marginTop: '4px', fontWeight: 600 }}>
+                            ✉️ OTP has also been emailed to <strong>{booking.receiverEmail}</strong>.
+                          </div>
+                        )}
                       </div>
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>

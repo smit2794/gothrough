@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import CustomerHeader from './CustomerHeader';
@@ -8,9 +8,10 @@ import './SearchBuses.css';
 export default function CustomerDashboard() {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const [fromLocation, setFromLocation] = useState('');
-  const [toLocation, setToLocation] = useState('');
+  const [fromLocation, setFromLocation] = useState(location.state?.from || '');
+  const [toLocation, setToLocation] = useState(location.state?.to || '');
   const [journeyDate, setJourneyDate] = useState(new Date().toISOString().split('T')[0]);
   const [buses, setBuses] = useState([]);
   const [hasSearched, setHasSearched] = useState(false);
@@ -62,8 +63,16 @@ export default function CustomerDashboard() {
   };
 
   useEffect(() => {
-    fetchDefaultBuses();
-  }, []);
+    const initialFrom = location.state?.from || '';
+    const initialTo = location.state?.to || '';
+    if (initialFrom || initialTo) {
+      setFromLocation(initialFrom);
+      setToLocation(initialTo);
+      fetchBuses(initialFrom, initialTo, journeyDate);
+    } else {
+      fetchDefaultBuses();
+    }
+  }, [location.state]);
 
   // Close suggestions dropdowns on outside click
   useEffect(() => {

@@ -22,6 +22,7 @@ export default function BusDetail() {
     parcelType: 'document',
     receiverName: '',
     receiverMobile: '',
+    receiverEmail: '',
   });
 
   const [savedReceivers, setSavedReceivers] = useState([]);
@@ -156,6 +157,7 @@ export default function BusDetail() {
         parcelType: formData.parcelType,
         receiverName: formData.receiverName.trim(),
         receiverMobile: formData.receiverMobile.trim(),
+        receiverEmail: formData.receiverEmail.trim() || null,
       });
 
       const booking = res.data.booking;
@@ -501,6 +503,21 @@ export default function BusDetail() {
                   setFormData({ ...formData, receiverMobile: val });
                 }}
                 required
+              />
+            </div>
+
+            <div className="form-group">
+              <label className="form-label" htmlFor="receiverEmail">
+                Receiver Email (optional — OTP will be emailed if provided)
+              </label>
+              <input
+                id="receiverEmail"
+                name="receiverEmail"
+                type="email"
+                className="form-control"
+                placeholder="receiver@example.com (optional)"
+                value={formData.receiverEmail}
+                onChange={handleChange}
               />
             </div>
 

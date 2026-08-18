@@ -21,6 +21,7 @@ const bookingSchema = new mongoose.Schema({
   },
   receiverName: { type: String, required: true },
   receiverMobile: { type: String, required: true },
+  receiverEmail: { type: String, default: null },
   fare: { type: Number, required: true },
   paymentStatus: { type: String, enum: ['pending', 'paid'], default: 'pending' },
   paymentMethod: { type: String, default: null },

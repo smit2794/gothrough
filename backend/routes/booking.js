@@ -6,6 +6,7 @@ const PlatformSettings = require('../models/PlatformSettings');
 const authMiddleware = require('../middleware/auth');
 const { checkAndAutoCancelBookings } = require('../utils/bookingTimeout');
 const { createNotification } = require('../utils/createNotification');
+const { sendOtpEmail } = require('../utils/sendOtpEmail');
 
 // Create a new booking (Customer only)
 router.post('/create', authMiddleware, async (req, res) => {
@@ -13,7 +14,7 @@ router.post('/create', authMiddleware, async (req, res) => {
     const {
       busId, handoverStopId, collectionStopId,
       parcelWeight, parcelSize, parcelType,
-      receiverName, receiverMobile
+      receiverName, receiverMobile, receiverEmail
     } = req.body;
 
     const settings = await PlatformSettings.findOne();
@@ -25,6 +26,10 @@ router.post('/create', authMiddleware, async (req, res) => {
     if (!receiverMobile || !/^\d{10}$/.test(receiverMobile.toString().trim())) {
       return res.status(400).json({ message: 'Receiver mobile number must be a valid 10-digit number.' });
     }
+
+    const cleanReceiverEmail = receiverEmail && typeof receiverEmail === 'string' && receiverEmail.trim()
+      ? receiverEmail.trim()
+      : null;
 
     const bus = await Bus.findById(busId);
     if (!bus) return res.status(404).json({ message: 'Bus not found' });
@@ -59,11 +64,20 @@ router.post('/create', authMiddleware, async (req, res) => {
       parcelType,
       receiverName,
       receiverMobile,
+      receiverEmail: cleanReceiverEmail,
       fare,
       otp
     });
 
     await newBooking.save();
+
+    // Asynchronously dispatch OTP email to receiver (fire-and-forget, non-blocking)
+    if (cleanReceiverEmail) {
+      sendOtpEmail(cleanReceiverEmail, otp, bus.busNumber, handoverStop.placeName, collectionStop.placeName).catch((err) => {
+        console.error('Async sendOtpEmail error:', err);
+      });
+    }
+
     res.status(201).json({ message: 'Booking created successfully', booking: newBooking });
 
   } catch (err) {

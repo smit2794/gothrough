@@ -1,47 +1,27 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { User, Mail, Phone, Lock, AlertCircle, CheckCircle2, Package, Compass, Bus, ArrowRight } from 'lucide-react';
 import API from '../api/axios';
 import AuthLayout from '../components/AuthLayout/AuthLayout';
-import Input from '../components/Input/Input';
-import Button from '../components/Button/Button';
-import './Login.css';
-import './Register.css';
 
 const ROLES = [
   {
     value: 'customer',
     label: 'Customer',
     desc: 'Send & receive parcels',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 002 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
-        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
-        <line x1="12" y1="22.08" x2="12" y2="12"/>
-      </svg>
-    ),
+    icon: Package,
   },
   {
     value: 'driver',
     label: 'Driver',
     desc: 'Deliver parcels on routes',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10"/>
-        <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
-      </svg>
-    ),
+    icon: Compass,
   },
   {
     value: 'operator',
     label: 'Bus Operator',
-    desc: 'Manage buses & capacity',
-    icon: (
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H6c-1.1 0-2.1.8-2.4 1.8l-1.4 5c-.1.4-.2.8-.2 1.2 0 .4.1.8.2 1.2.3 1.1.8 2.8.8 2.8h3"/>
-        <circle cx="7" cy="18" r="2"/>
-        <circle cx="17" cy="18" r="2"/>
-      </svg>
-    ),
+    desc: 'Manage buses & cargo',
+    icon: Bus,
   },
 ];
 
@@ -132,135 +112,205 @@ export default function Register() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Join GoThrough and start shipping parcels via bus routes."
+      title="Create Account"
+      subtitle="Join GoThrough and start shipping parcels across intercity bus routes."
     >
-      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+      {/* Mode Switcher Tabs */}
+      <div className="flex bg-[#f4eee3] p-1 rounded-xl mb-6 border border-[#ebdccb]">
+        <button
+          type="button"
+          onClick={() => navigate('/login')}
+          className="flex-1 py-2 text-xs font-semibold uppercase tracking-wider rounded-lg text-[#71655a] hover:text-[#231f20] transition-all cursor-pointer"
+        >
+          Sign In
+        </button>
+        <button
+          type="button"
+          className="flex-1 py-2 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-[#231f20] shadow-2xs cursor-default"
+        >
+          Register
+        </button>
+      </div>
+
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         {serverError && (
-          <div className="auth-alert auth-alert--error" role="alert">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="15" y1="9" x2="9" y2="15"/>
-              <line x1="9" y1="9" x2="15" y2="15"/>
-            </svg>
+          <div className="bg-[#fef2f2] border border-[#fca5a5] rounded-xl p-3.5 flex items-center gap-3 text-xs text-[#991b1b]">
+            <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#dc2626]" />
             <span>{serverError}</span>
           </div>
         )}
 
         {serverSuccess && (
-          <div className="auth-alert auth-alert--success" role="alert">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M22 11.08V12a10 10 0 11-5.93-9.14"/>
-              <polyline points="22 4 12 14.01 9 11.01"/>
-            </svg>
+          <div className="bg-[#f0fdf4] border border-[#86efac] rounded-xl p-3.5 flex items-center gap-3 text-xs text-[#166534]">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-[#16a34a]" />
             <span>{serverSuccess}</span>
           </div>
         )}
 
-        {/* Role selection */}
-        <div className="role-selector">
-          <label className="gt-input-label">
-            I am a<span className="gt-input-required">*</span>
+        {/* Role Selector Grid */}
+        <div>
+          <label className="block text-[11px] font-bold uppercase tracking-wider text-[#8b8075] mb-2">
+            SELECT YOUR ROLE <span className="text-[#dc2626]">*</span>
           </label>
-          <div className="role-options">
-            {ROLES.map((r) => (
-              <button
-                key={r.value}
-                type="button"
-                id={`role-${r.value}`}
-                className={`role-card ${formData.role === r.value ? 'role-card--active' : ''}`}
-                onClick={() => selectRole(r.value)}
-              >
-                <span className="role-card-icon">{r.icon}</span>
-                <span className="role-card-label">{r.label}</span>
-                <span className="role-card-desc">{r.desc}</span>
-              </button>
-            ))}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            {ROLES.map((r) => {
+              const IconComp = r.icon;
+              const isSelected = formData.role === r.value;
+              return (
+                <button
+                  key={r.value}
+                  type="button"
+                  id={`role-${r.value}`}
+                  onClick={() => selectRole(r.value)}
+                  className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
+                    isSelected
+                      ? 'bg-[#faebd7] border-[#b85d19] shadow-2xs ring-1 ring-[#b85d19]'
+                      : 'bg-white border-[#ebdccb] hover:border-[#cfa784]'
+                  }`}
+                >
+                  <div className={`w-8 h-8 rounded-xl flex items-center justify-center mb-2 ${
+                    isSelected ? 'bg-[#b85d19] text-white' : 'bg-[#f4eee3] text-[#b85d19]'
+                  }`}>
+                    <IconComp className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <span className="block text-xs font-bold text-[#231f20]">{r.label}</span>
+                    <span className="block text-[10px] text-[#71655a] leading-tight mt-0.5">{r.desc}</span>
+                  </div>
+                </button>
+              );
+            })}
           </div>
-          {errors.role && <p className="gt-input-error">{errors.role}</p>}
+          {errors.role && (
+            <p className="mt-1 text-[11px] text-[#dc2626]">{errors.role}</p>
+          )}
         </div>
 
-        <Input
-          id="name"
-          label="Full Name"
-          placeholder="Your full name"
-          value={formData.name}
-          onChange={handleChange}
-          error={errors.name}
-          required
-          icon={
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/>
-              <circle cx="12" cy="7" r="4"/>
-            </svg>
-          }
-        />
+        {/* Full Name */}
+        <div>
+          <label 
+            htmlFor="name"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#8b8075] mb-1"
+          >
+            Full Name
+          </label>
+          <div className="relative">
+            <User className="w-4 h-4 text-[#a89c8f] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="name"
+              type="text"
+              placeholder="e.g. Rahul Mehta"
+              value={formData.name}
+              onChange={handleChange}
+              className={`w-full pl-10 pr-3.5 py-2.5 bg-white border ${
+                errors.name ? 'border-[#dc2626]' : 'border-[#e2d6c6]'
+              } rounded-xl text-xs text-[#231f20] focus:outline-none focus:ring-2 focus:ring-[#b85d19]/30 focus:border-[#b85d19] transition-all`}
+            />
+          </div>
+          {errors.name && (
+            <p className="mt-1 text-[11px] text-[#dc2626]">{errors.name}</p>
+          )}
+        </div>
 
-        <Input
-          id="email"
-          label="Email"
-          type="email"
-          placeholder="you@example.com"
-          value={formData.email}
-          onChange={handleChange}
-          error={errors.email}
-          required
-          icon={
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="2" y="4" width="20" height="16" rx="2"/>
-              <path d="M22 7l-10 6L2 7"/>
-            </svg>
-          }
-        />
+        {/* Email Address */}
+        <div>
+          <label 
+            htmlFor="email"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#8b8075] mb-1"
+          >
+            Email Address
+          </label>
+          <div className="relative">
+            <Mail className="w-4 h-4 text-[#a89c8f] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              value={formData.email}
+              onChange={handleChange}
+              className={`w-full pl-10 pr-3.5 py-2.5 bg-white border ${
+                errors.email ? 'border-[#dc2626]' : 'border-[#e2d6c6]'
+              } rounded-xl text-xs text-[#231f20] focus:outline-none focus:ring-2 focus:ring-[#b85d19]/30 focus:border-[#b85d19] transition-all`}
+            />
+          </div>
+          {errors.email && (
+            <p className="mt-1 text-[11px] text-[#dc2626]">{errors.email}</p>
+          )}
+        </div>
 
-        <Input
-          id="mobile"
-          label="Mobile Number"
-          type="tel"
-          placeholder="10-digit mobile number"
-          value={formData.mobile}
-          onChange={handleChange}
-          error={errors.mobile}
-          required
-          icon={
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
-              <line x1="12" y1="18" x2="12.01" y2="18"/>
-            </svg>
-          }
-        />
+        {/* Mobile Number */}
+        <div>
+          <label 
+            htmlFor="mobile"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#8b8075] mb-1"
+          >
+            Mobile Number
+          </label>
+          <div className="relative">
+            <Phone className="w-4 h-4 text-[#a89c8f] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="mobile"
+              type="tel"
+              placeholder="10-digit mobile number"
+              value={formData.mobile}
+              onChange={handleChange}
+              className={`w-full pl-10 pr-3.5 py-2.5 bg-white border ${
+                errors.mobile ? 'border-[#dc2626]' : 'border-[#e2d6c6]'
+              } rounded-xl text-xs text-[#231f20] focus:outline-none focus:ring-2 focus:ring-[#b85d19]/30 focus:border-[#b85d19] transition-all`}
+            />
+          </div>
+          {errors.mobile && (
+            <p className="mt-1 text-[11px] text-[#dc2626]">{errors.mobile}</p>
+          )}
+        </div>
 
-        <Input
-          id="password"
-          label="Password"
-          type="password"
-          placeholder="At least 6 characters"
-          value={formData.password}
-          onChange={handleChange}
-          error={errors.password}
-          required
-          icon={
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-              <path d="M7 11V7a5 5 0 0110 0v4"/>
-            </svg>
-          }
-        />
+        {/* Password */}
+        <div>
+          <label 
+            htmlFor="password"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#8b8075] mb-1"
+          >
+            Password
+          </label>
+          <div className="relative">
+            <Lock className="w-4 h-4 text-[#a89c8f] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              id="password"
+              type="password"
+              placeholder="At least 6 characters"
+              value={formData.password}
+              onChange={handleChange}
+              className={`w-full pl-10 pr-3.5 py-2.5 bg-white border ${
+                errors.password ? 'border-[#dc2626]' : 'border-[#e2d6c6]'
+              } rounded-xl text-xs text-[#231f20] focus:outline-none focus:ring-2 focus:ring-[#b85d19]/30 focus:border-[#b85d19] transition-all`}
+            />
+          </div>
+          {errors.password && (
+            <p className="mt-1 text-[11px] text-[#dc2626]">{errors.password}</p>
+          )}
+        </div>
 
-        <Button
+        {/* Submit Button */}
+        <button
           id="register-submit"
           type="submit"
-          variant="primary"
-          size="lg"
-          fullWidth
-          loading={loading}
+          disabled={loading}
+          className="w-full mt-2 bg-[#b85d19] hover:bg-[#9e4a0e] text-white text-xs font-bold uppercase tracking-wider py-3.5 rounded-xl shadow-sm hover:shadow transition-all duration-200 cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60"
         >
-          Create Account
-        </Button>
+          {loading ? (
+            <span>Creating Account…</span>
+          ) : (
+            <>
+              <span>Create Account</span>
+              <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
 
-        <p className="auth-footer-text">
+        {/* Switch Link */}
+        <p className="text-center text-xs text-[#71655a] pt-3">
           Already have an account?{' '}
-          <Link to="/login" className="auth-footer-link">
+          <Link to="/login" className="font-bold text-[#b85d19] hover:underline">
             Log in instead
           </Link>
         </p>

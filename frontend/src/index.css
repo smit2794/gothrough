@@ -1,6 +1,34 @@
+@import "tailwindcss";
+
 /* ============================================================
    GoThrough — Global Design System
    ============================================================ */
+
+/* ---------- Bus Parcel Sahara Theme Variables ---------- */
+:root {
+  --color-terracotta: #b85d19;
+  --color-terracotta-dark: #9e4a0e;
+  --color-terracotta-light: #e67e33;
+  --color-sand-bg: #faf7f2;
+  --color-sand-surface: #f4eee3;
+  --color-charcoal: #231f20;
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1ede4;
+}
+::-webkit-scrollbar-thumb {
+  background: #d8cdbe;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #b85d19;
+}
 
 /* ---------- CSS Custom Properties ---------- */
 :root {
@@ -81,13 +109,24 @@
   --transition-slow: 400ms var(--ease-out);
 }
 
+/* ---------- Font Utility Classes ---------- */
+.font-serif-editorial {
+  font-family: 'Playfair Display', 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-garamond {
+  font-family: 'Cormorant Garamond', serif;
+}
+
+.font-sans-modern {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+}
+
 /* ---------- Reset & Base ---------- */
 *,
 *::before,
 *::after {
   box-sizing: border-box;
-  margin: 0;
-  padding: 0;
 }
 
 html {
@@ -98,9 +137,9 @@ html {
 }
 
 body {
-  font-family: var(--font-sans);
-  color: var(--color-text);
-  background: var(--color-bg);
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  color: #2b2725;
+  background-color: #faf7f2;
   line-height: 1.6;
   min-height: 100dvh;
 }
@@ -116,19 +155,9 @@ body {
   text-align: left;
 }
 
-h1, h2, h3, h4, h5, h6 {
-  color: var(--color-text-heading);
-  font-weight: 700;
-  line-height: 1.2;
-}
-
 a {
-  color: var(--color-accent);
   text-decoration: none;
   transition: color var(--transition-fast);
-}
-a:hover {
-  color: var(--color-accent-hover);
 }
 
 img {
