@@ -27,7 +27,18 @@ const bookingSchema = new mongoose.Schema({
   paymentMethod: { type: String, default: null },
   status: {
     type: String,
-    enum: ['booking_confirmed', 'waiting_for_pickup', 'collected', 'in_transit', 'reached_destination', 'delivered', 'cancelled'],
+    enum: [
+      'booking_confirmed',
+      'waiting_for_pickup',
+      'collected',
+      'reached_destination',
+      'dropped_at_origin',
+      'loaded_on_bus',
+      'in_transit',
+      'unloaded_at_destination',
+      'delivered',
+      'cancelled'
+    ],
     default: 'booking_confirmed'
   },
   cancellationReason: {

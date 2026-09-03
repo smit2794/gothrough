@@ -20,6 +20,8 @@ const userSchema = new mongoose.Schema({
   parentOperator: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
   resetPasswordToken: { type: String, default: null },
   resetPasswordExpires: { type: Date, default: null },
+  shopAddress: { type: String, default: null },
+  contactPersonName: { type: String, default: null },
   createdAt: { type: Date, default: Date.now }
 });
 

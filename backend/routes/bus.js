@@ -28,6 +28,58 @@ router.get('/platform-info', authMiddleware, async (req, res) => {
   }
 });
 
+// Helper to process stops with frozen branch snapshots
+async function processStopsWithSnapshots(stops, scopeIds) {
+  if (!stops || !Array.isArray(stops)) return [];
+  const processed = [];
+  for (const s of stops) {
+    if (s.stopType === 'branch' && s.linkedBranch) {
+      const branchIdStr = s.linkedBranch.toString();
+      if (!scopeIds.includes(branchIdStr)) {
+        throw new Error(`Linked branch for stop "${s.placeName || 'Unknown'}" does not belong to your company.`);
+      }
+
+      const branchUser = await User.findById(s.linkedBranch);
+      if (!branchUser) {
+        throw new Error(`Branch account not found for stop "${s.placeName || 'Unknown'}".`);
+      }
+
+      processed.push({
+        placeName: s.placeName,
+        time: s.time,
+        distanceFromStartKm: Number(s.distanceFromStartKm) || 0,
+        stopType: 'branch',
+        linkedBranch: branchUser._id,
+        branchSnapshot: {
+          branchId: branchUser._id.toString(),
+          branchName: branchUser.name || null,
+          shopAddress: branchUser.shopAddress || null,
+          contactPersonName: branchUser.contactPersonName || null,
+          mobile: branchUser.mobile || null,
+        },
+        liveUpdate: s.liveUpdate || undefined,
+      });
+    } else {
+      processed.push({
+        placeName: s.placeName,
+        time: s.time,
+        distanceFromStartKm: Number(s.distanceFromStartKm) || 0,
+        stopType: 'midroad',
+        linkedBranch: null,
+        branchSnapshot: {
+          branchId: null,
+          branchName: null,
+          shopAddress: null,
+          contactPersonName: null,
+          mobile: null,
+        },
+        liveUpdate: s.liveUpdate || undefined,
+      });
+    }
+  }
+  return processed;
+}
+
 // Register a new bus (Operator only)
 router.post('/create', authMiddleware, async (req, res) => {
   try {
@@ -46,11 +98,23 @@ router.post('/create', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'Journey date is required' });
     }
 
+    if (!stops || !Array.isArray(stops) || stops.length < 2) {
+      return res.status(400).json({ message: 'A bus route needs at least 2 stops (start and end).' });
+    }
+
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    let processedStops;
+    try {
+      processedStops = await processStopsWithSnapshots(stops, scopeIds);
+    } catch (procErr) {
+      return res.status(400).json({ message: procErr.message });
+    }
+
     const newBus = new Bus({
       operator: req.user.userId,
       busNumber,
       journeyDate: new Date(journeyDate),
-      stops,
+      stops: processedStops,
       parcelCapacityKg
     });
 
@@ -354,7 +418,11 @@ router.patch('/:busId/edit', authMiddleware, async (req, res) => {
       if (stops.length < 2) {
         return res.status(400).json({ message: 'Bus route must contain at least 2 stops' });
       }
-      bus.stops = stops;
+      try {
+        bus.stops = await processStopsWithSnapshots(stops, scopeIds);
+      } catch (procErr) {
+        return res.status(400).json({ message: procErr.message });
+      }
     }
 
     if (parcelCapacityKg !== undefined) {

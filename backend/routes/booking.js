@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Booking = require('../models/Booking');
 const Bus = require('../models/Bus');
+const User = require('../models/User');
 const PlatformSettings = require('../models/PlatformSettings');
 const authMiddleware = require('../middleware/auth');
 const { checkAndAutoCancelBookings } = require('../utils/bookingTimeout');
@@ -463,17 +464,137 @@ router.patch('/:bookingId/cancel', authMiddleware, async (req, res) => {
   }
 });
 
-// Update shipment status (Driver only)
+// Mark parcel received at origin branch hub (Origin Branch Operator only)
+router.patch('/:bookingId/mark-received', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only operators can mark parcel received at hub' });
+    }
+
+    const booking = await Booking.findById(req.params.bookingId).populate('bus');
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    const handoverStop = booking.bus?.stops?.find(
+      (s) => s.placeName === booking.handoverStop.placeName
+    );
+
+    if (!handoverStop || handoverStop.stopType !== 'branch' || !handoverStop.linkedBranch) {
+      return res.status(400).json({ message: 'This booking origin stop is not a branch hub.' });
+    }
+
+    if (handoverStop.linkedBranch.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'Only the specific branch linked to the origin hub can mark this parcel as received.' });
+    }
+
+    if (booking.status !== 'booking_confirmed') {
+      return res.status(400).json({ message: `Cannot mark received: parcel is currently in '${booking.status.replace(/_/g, ' ')}' status.` });
+    }
+
+    booking.status = 'dropped_at_origin';
+    await booking.save();
+
+    await createNotification(
+      booking.customer,
+      `Your parcel on bus ${booking.bus.busNumber} has been received at the origin hub (${handoverStop.placeName})!`,
+      'booking_update',
+      booking._id
+    );
+
+    res.status(200).json({ message: 'Parcel marked as received at origin hub', booking });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Mark parcel loaded onto bus at origin branch hub (Origin Branch Operator only)
+router.patch('/:bookingId/mark-loaded', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only operators can mark parcel loaded onto bus' });
+    }
+
+    const booking = await Booking.findById(req.params.bookingId).populate('bus');
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    const handoverStop = booking.bus?.stops?.find(
+      (s) => s.placeName === booking.handoverStop.placeName
+    );
+
+    if (!handoverStop || handoverStop.stopType !== 'branch' || !handoverStop.linkedBranch) {
+      return res.status(400).json({ message: 'This booking origin stop is not a branch hub.' });
+    }
+
+    if (handoverStop.linkedBranch.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'Only the specific branch linked to the origin hub can mark this parcel as loaded.' });
+    }
+
+    if (booking.status !== 'dropped_at_origin') {
+      return res.status(400).json({ message: `Cannot mark loaded: parcel must be in 'dropped_at_origin' status first (currently '${booking.status.replace(/_/g, ' ')}').` });
+    }
+
+    booking.status = 'loaded_on_bus';
+    await booking.save();
+
+    await createNotification(
+      booking.customer,
+      `Your parcel on bus ${booking.bus.busNumber} has been loaded onto the bus!`,
+      'booking_update',
+      booking._id
+    );
+
+    res.status(200).json({ message: 'Parcel marked as loaded onto bus', booking });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Mark parcel unloaded at destination branch hub (Destination Branch Operator only)
+router.patch('/:bookingId/mark-unloaded', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only operators can mark parcel unloaded at destination hub' });
+    }
+
+    const booking = await Booking.findById(req.params.bookingId).populate('bus');
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    const collectionStop = booking.bus?.stops?.find(
+      (s) => s.placeName === booking.collectionStop.placeName
+    );
+
+    if (!collectionStop || collectionStop.stopType !== 'branch' || !collectionStop.linkedBranch) {
+      return res.status(400).json({ message: 'This booking destination stop is not a branch hub.' });
+    }
+
+    if (collectionStop.linkedBranch.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'Only the specific branch linked to the destination hub can mark this parcel as unloaded.' });
+    }
+
+    if (!['in_transit', 'loaded_on_bus'].includes(booking.status)) {
+      return res.status(400).json({ message: `Cannot mark unloaded: parcel must be 'in_transit' or 'loaded_on_bus' (currently '${booking.status.replace(/_/g, ' ')}').` });
+    }
+
+    booking.status = 'unloaded_at_destination';
+    await booking.save();
+
+    await createNotification(
+      booking.customer,
+      `Your parcel on bus ${booking.bus.busNumber} has arrived and been unloaded at the destination hub (${collectionStop.placeName})! Ready for pickup.`,
+      'booking_update',
+      booking._id
+    );
+
+    res.status(200).json({ message: 'Parcel marked as unloaded at destination hub', booking });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Update shipment status (Driver only) — Stop-Type-Aware
 router.patch('/:bookingId/status', authMiddleware, async (req, res) => {
   try {
     if (req.user.role !== 'driver') {
       return res.status(403).json({ message: 'Only drivers can update shipment status' });
-    }
-
-    const { status } = req.body;
-    const validStatuses = ['waiting_for_pickup', 'collected', 'in_transit', 'reached_destination'];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ message: 'Invalid status update for driver' });
     }
 
     const booking = await Booking.findById(req.params.bookingId).populate('bus');
@@ -481,6 +602,46 @@ router.patch('/:bookingId/status', authMiddleware, async (req, res) => {
 
     if (booking.bus.driver?.toString() !== req.user.userId) {
       return res.status(403).json({ message: 'You can only update bookings for your assigned bus' });
+    }
+
+    const { status } = req.body;
+
+    // Find handover and collection stops from bus stops
+    const handoverStop = booking.bus?.stops?.find(
+      (s) => s.placeName === booking.handoverStop.placeName
+    );
+    const collectionStop = booking.bus?.stops?.find(
+      (s) => s.placeName === booking.collectionStop.placeName
+    );
+
+    const isHandoverBranch = handoverStop?.stopType === 'branch';
+    const isCollectionBranch = collectionStop?.stopType === 'branch';
+
+    // Construct allowed statuses for driver dynamically:
+    const allowedStatuses = ['waiting_for_pickup', 'in_transit'];
+
+    // Handover side:
+    // If handover stop is midroad (or legacy stop with no stopType):
+    // driver handles pickup roadside and may also set dropped_at_origin or legacy collected
+    if (!isHandoverBranch) {
+      allowedStatuses.push('collected', 'dropped_at_origin');
+    }
+
+    // Collection side:
+    // If collection stop is midroad (or legacy stop with no stopType):
+    // driver handles drop-off roadside and may set reached_destination
+    if (!isCollectionBranch) {
+      allowedStatuses.push('reached_destination');
+    }
+
+    if (!allowedStatuses.includes(status)) {
+      if (isHandoverBranch && (status === 'dropped_at_origin' || status === 'collected')) {
+        return res.status(400).json({ message: 'Pickup for this parcel is at a branch hub — origin branch staff will mark it received.' });
+      }
+      if (isCollectionBranch && status === 'reached_destination') {
+        return res.status(400).json({ message: 'Destination for this parcel is a branch hub — destination branch staff will mark it unloaded upon arrival.' });
+      }
+      return res.status(400).json({ message: `Invalid status update for driver: ${status}` });
     }
 
     if (status === 'waiting_for_pickup') {
@@ -498,8 +659,11 @@ router.patch('/:bookingId/status', authMiddleware, async (req, res) => {
     const statusLabels = {
       waiting_for_pickup: 'driver is waiting at pickup stop',
       collected: 'has been collected by driver',
+      dropped_at_origin: 'has been received at the pickup point',
+      loaded_on_bus: 'has been loaded onto the bus',
       in_transit: 'is now in transit',
-      reached_destination: 'has reached destination stop'
+      reached_destination: 'has reached destination stop',
+      unloaded_at_destination: 'has been unloaded at destination hub'
     };
     await createNotification(
       booking.customer,
@@ -541,11 +705,11 @@ router.patch('/:bookingId/confirm-cash', authMiddleware, async (req, res) => {
   }
 });
 
-// Verify OTP & complete delivery (Driver only)
+// Verify OTP & complete delivery (Driver for mid-road stops, Branch Operator for branch hub stops)
 router.patch('/:bookingId/verify-delivery', authMiddleware, async (req, res) => {
   try {
-    if (req.user.role !== 'driver') {
-      return res.status(403).json({ message: 'Only drivers can verify delivery' });
+    if (!['driver', 'operator'].includes(req.user.role)) {
+      return res.status(403).json({ message: 'Only drivers or branch operators can verify delivery' });
     }
 
     const { otp, deliveryPhoto } = req.body;
@@ -554,12 +718,41 @@ router.patch('/:bookingId/verify-delivery', authMiddleware, async (req, res) => 
     const booking = await Booking.findById(req.params.bookingId).populate('bus');
     if (!booking) return res.status(404).json({ message: 'Booking not found' });
 
-    if (booking.bus.driver?.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'You can only verify delivery for your assigned bus' });
+    const collectionStop = booking.bus?.stops?.find(
+      (s) => s.placeName === booking.collectionStop.placeName
+    );
+    const isBranchStop = collectionStop?.stopType === 'branch';
+
+    // Role-specific stop type authorization
+    if (req.user.role === 'driver') {
+      if (booking.bus.driver?.toString() !== req.user.userId) {
+        return res.status(403).json({ message: 'You can only verify delivery for your assigned bus' });
+      }
+
+      if (isBranchStop) {
+        return res.status(403).json({
+          message: 'This parcel is delivered at a branch hub. Only the destination branch staff can verify delivery.',
+        });
+      }
+    } else if (req.user.role === 'operator') {
+      if (isBranchStop) {
+        if (!collectionStop.linkedBranch || collectionStop.linkedBranch.toString() !== req.user.userId) {
+          return res.status(403).json({
+            message: 'Only the specific branch linked to the destination hub can verify delivery for this parcel.',
+          });
+        }
+      } else {
+        const scopeIds = await getOperatorScopeIds(req.user.userId);
+        if (!scopeIds.includes(booking.bus.operator.toString())) {
+          return res.status(403).json({
+            message: 'You can only verify deliveries for buses operated by your company fleet.',
+          });
+        }
+      }
     }
 
-    if (booking.status !== 'reached_destination') {
-      return res.status(400).json({ message: 'Parcel must reach destination stop before delivery verification' });
+    if (!['reached_destination', 'unloaded_at_destination'].includes(booking.status)) {
+      return res.status(400).json({ message: 'Parcel must reach destination stop or destination hub before delivery verification' });
     }
 
     if (booking.paymentStatus !== 'paid') {

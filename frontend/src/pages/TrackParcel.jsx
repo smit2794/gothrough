@@ -35,13 +35,17 @@ export default function TrackParcel() {
         case 'booking_confirmed':
         case 'waiting_for_pickup':
           return 1;
+        case 'dropped_at_origin':
         case 'collected':
           return 2;
+        case 'loaded_on_bus':
         case 'in_transit':
-        case 'reached_destination':
           return 3;
-        case 'delivered':
+        case 'unloaded_at_destination':
+        case 'reached_destination':
           return 4;
+        case 'delivered':
+          return 5;
         default:
           return 1;
       }
@@ -51,8 +55,9 @@ export default function TrackParcel() {
 
     const steps = [
       { label: 'Booked', icon: '📝' },
-      { label: 'Collected', icon: '📦' },
+      { label: 'Received', icon: '📦' },
       { label: 'In Transit', icon: '🚌' },
+      { label: 'At Destination', icon: '📍' },
       { label: 'Delivered', icon: '✅' },
     ];
 
@@ -105,6 +110,9 @@ export default function TrackParcel() {
     : 'N/A';
 
   const isCancelled = booking?.status === 'cancelled';
+
+  const handoverStopDetails = booking?.stops?.find((s) => s.placeName === booking?.handoverStop?.placeName);
+  const collectionStopDetails = booking?.stops?.find((s) => s.placeName === booking?.collectionStop?.placeName);
 
   return (
     <div style={{ minHeight: '100dvh', background: '#f8fafc' }}>
@@ -168,29 +176,79 @@ export default function TrackParcel() {
             {renderStepper(booking.status)}
 
             {/* Route Stops */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem', marginTop: '1.25rem' }}>
               <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', marginBottom: '4px' }}>
-                  📍 Handover Stop
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>
+                    📍 Handover Stop (Origin)
+                  </span>
+                  {handoverStopDetails?.stopType === 'branch' ? (
+                    <span style={{ background: '#dcfce7', color: '#166534', fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
+                      🏢 Branch Hub
+                    </span>
+                  ) : (
+                    <span style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
+                      🛣️ Mid-Road Stop
+                    </span>
+                  )}
                 </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
                   {booking.handoverStop?.placeName}
                 </div>
                 <div style={{ fontSize: '0.825rem', color: '#64748b', marginTop: '2px' }}>
                   Scheduled: {booking.handoverStop?.time}
                 </div>
+
+                {handoverStopDetails?.stopType === 'branch' && handoverStopDetails?.branchSnapshot && (
+                  <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed #cbd5e1', fontSize: '0.8rem', color: '#334155' }}>
+                    <div><strong>Drop-off Hub:</strong> {handoverStopDetails.branchSnapshot.branchName || handoverStopDetails.placeName}</div>
+                    {handoverStopDetails.branchSnapshot.shopAddress && (
+                      <div style={{ color: '#475569', marginTop: '2px' }}>📍 {handoverStopDetails.branchSnapshot.shopAddress}</div>
+                    )}
+                    {handoverStopDetails.branchSnapshot.contactPersonName && (
+                      <div style={{ color: '#475569', marginTop: '2px' }}>
+                        👤 Contact: {handoverStopDetails.branchSnapshot.contactPersonName} {handoverStopDetails.branchSnapshot.mobile ? `(${handoverStopDetails.branchSnapshot.mobile})` : ''}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b', marginBottom: '4px' }}>
-                  🏁 Collection Stop
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#64748b' }}>
+                    🏁 Collection Stop (Destination)
+                  </span>
+                  {collectionStopDetails?.stopType === 'branch' ? (
+                    <span style={{ background: '#ede9fe', color: '#6d28d9', fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
+                      🏢 Branch Hub
+                    </span>
+                  ) : (
+                    <span style={{ background: '#e0f2fe', color: '#0369a1', fontSize: '0.7rem', fontWeight: 800, padding: '2px 8px', borderRadius: '10px' }}>
+                      🛣️ Mid-Road Stop
+                    </span>
+                  )}
                 </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
+                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a' }}>
                   {booking.collectionStop?.placeName}
                 </div>
                 <div style={{ fontSize: '0.825rem', color: '#64748b', marginTop: '2px' }}>
                   Scheduled: {booking.collectionStop?.time}
                 </div>
+
+                {collectionStopDetails?.stopType === 'branch' && collectionStopDetails?.branchSnapshot && (
+                  <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed #cbd5e1', fontSize: '0.8rem', color: '#334155' }}>
+                    <div><strong>Pick up from:</strong> {collectionStopDetails.branchSnapshot.branchName || collectionStopDetails.placeName}</div>
+                    {collectionStopDetails.branchSnapshot.shopAddress && (
+                      <div style={{ color: '#475569', marginTop: '2px' }}>📍 {collectionStopDetails.branchSnapshot.shopAddress}</div>
+                    )}
+                    {collectionStopDetails.branchSnapshot.contactPersonName && (
+                      <div style={{ color: '#475569', marginTop: '2px' }}>
+                        👤 Contact: {collectionStopDetails.branchSnapshot.contactPersonName} {collectionStopDetails.branchSnapshot.mobile ? `(${collectionStopDetails.branchSnapshot.mobile})` : ''}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 

@@ -108,10 +108,16 @@ export default function MyBookings() {
         return { background: '#fee2e2', color: '#991b1b', label: 'Cancelled' };
       case 'delivered':
         return { background: '#dcfce7', color: '#166534', label: 'Delivered' };
+      case 'unloaded_at_destination':
+        return { background: '#f3e8ff', color: '#6b21a8', label: 'At Destination Hub' };
       case 'reached_destination':
         return { background: '#e0e7ff', color: '#3730a3', label: 'Reached Destination' };
       case 'in_transit':
         return { background: '#e0f2fe', color: '#075985', label: 'In Transit' };
+      case 'loaded_on_bus':
+        return { background: '#ede9fe', color: '#5b21b6', label: 'Loaded on Bus' };
+      case 'dropped_at_origin':
+        return { background: '#fef3c7', color: '#92400e', label: 'Dropped at Hub' };
       case 'collected':
         return { background: '#fef3c7', color: '#92400e', label: 'Collected' };
       case 'waiting_for_pickup':
@@ -130,13 +136,17 @@ export default function MyBookings() {
         case 'booking_confirmed':
         case 'waiting_for_pickup':
           return 1;
+        case 'dropped_at_origin':
         case 'collected':
           return 2;
+        case 'loaded_on_bus':
         case 'in_transit':
-        case 'reached_destination':
           return 3;
-        case 'delivered':
+        case 'unloaded_at_destination':
+        case 'reached_destination':
           return 4;
+        case 'delivered':
+          return 5;
         default:
           return 1;
       }
@@ -146,8 +156,9 @@ export default function MyBookings() {
 
     const steps = [
       { label: 'Booked', icon: '📝' },
-      { label: 'Collected', icon: '📦' },
+      { label: 'Received', icon: '📦' },
       { label: 'In Transit', icon: '🚌' },
+      { label: 'At Destination', icon: '📍' },
       { label: 'Delivered', icon: '✅' },
     ];
 
@@ -250,6 +261,9 @@ export default function MyBookings() {
 
           const pickup = booking.handoverStop?.placeName || 'N/A';
           const destination = booking.collectionStop?.placeName || 'N/A';
+
+          const handoverStop = booking.bus?.stops?.find((s) => s.placeName === booking.handoverStop?.placeName);
+          const collectionStop = booking.bus?.stops?.find((s) => s.placeName === booking.collectionStop?.placeName);
 
           const formattedJourneyDate = booking.bus?.journeyDate
             ? new Date(booking.bus.journeyDate).toLocaleDateString(undefined, {
@@ -484,6 +498,42 @@ export default function MyBookings() {
                     </div>
                   )}
                 </div>
+
+                {(handoverStop?.stopType === 'branch' || collectionStop?.stopType === 'branch') && (
+                  <div style={{
+                    gridColumn: '1 / -1',
+                    background: '#f0fdf4',
+                    border: '1px solid #bbf7d0',
+                    borderRadius: '10px',
+                    padding: '0.875rem 1rem',
+                    fontSize: '0.825rem',
+                    color: '#166534',
+                  }}>
+                    <div style={{ fontWeight: 800, marginBottom: '6px', fontSize: '0.875rem' }}>
+                      🏪 Physical Hub Details
+                    </div>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '10px' }}>
+                      {handoverStop?.stopType === 'branch' && handoverStop?.branchSnapshot && (
+                        <div>
+                          <strong>📍 Drop-off Hub:</strong> {handoverStop.branchSnapshot.branchName || handoverStop.placeName}
+                          {handoverStop.branchSnapshot.shopAddress && <div>Address: {handoverStop.branchSnapshot.shopAddress}</div>}
+                          {handoverStop.branchSnapshot.contactPersonName && (
+                            <div>Contact: {handoverStop.branchSnapshot.contactPersonName} {handoverStop.branchSnapshot.mobile ? `(${handoverStop.branchSnapshot.mobile})` : ''}</div>
+                          )}
+                        </div>
+                      )}
+                      {collectionStop?.stopType === 'branch' && collectionStop?.branchSnapshot && (
+                        <div>
+                          <strong>🏁 Destination Hub:</strong> {collectionStop.branchSnapshot.branchName || collectionStop.placeName}
+                          {collectionStop.branchSnapshot.shopAddress && <div>Address: {collectionStop.branchSnapshot.shopAddress}</div>}
+                          {collectionStop.branchSnapshot.contactPersonName && (
+                            <div>Contact: {collectionStop.branchSnapshot.contactPersonName} {collectionStop.branchSnapshot.mobile ? `(${collectionStop.branchSnapshot.mobile})` : ''}</div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {!isCancelled && (
                   (isPaid || isCash) ? (

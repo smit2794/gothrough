@@ -364,12 +364,25 @@ export default function AssignedBusBookings() {
           const isDelivered = booking.status === 'delivered';
           const isCancelled = booking.status === 'cancelled';
 
-          const statusButtons = [
-            { key: 'waiting_for_pickup', label: '⏳ Waiting Pickup' },
-            { key: 'collected', label: '📦 Mark Collected' },
-            { key: 'in_transit', label: '🚌 Mark In Transit' },
-            { key: 'reached_destination', label: '📍 Mark Arrived' },
-          ];
+          const handoverStop = bus?.stops?.find((s) => s.placeName === booking.handoverStop?.placeName);
+          const collectionStop = bus?.stops?.find((s) => s.placeName === booking.collectionStop?.placeName);
+
+          const isHandoverBranch = handoverStop?.stopType === 'branch';
+          const isCollectionBranch = collectionStop?.stopType === 'branch';
+
+          const statusButtons = [];
+          if (!isHandoverBranch) {
+            statusButtons.push({ key: 'waiting_for_pickup', label: '⏳ Waiting Pickup', col: { active: '#64748b', light: '#f1f5f9', border: '#94a3b8' } });
+            statusButtons.push({ key: 'collected', label: '📦 Mark Collected', col: { active: '#0284c7', light: '#e0f2fe', border: '#38bdf8' } });
+          } else {
+            statusButtons.push({ key: 'waiting_for_pickup', label: '⏳ Waiting at Hub', col: { active: '#64748b', light: '#f1f5f9', border: '#94a3b8' } });
+          }
+
+          statusButtons.push({ key: 'in_transit', label: '🚌 Mark In Transit', col: { active: '#d97706', light: '#fef3c7', border: '#fde68a' } });
+
+          if (!isCollectionBranch) {
+            statusButtons.push({ key: 'reached_destination', label: '📍 Mark Arrived', col: { active: '#059669', light: '#dcfce7', border: '#6ee7b7' } });
+          }
 
           return (
             <div
@@ -477,15 +490,9 @@ export default function AssignedBusBookings() {
                     gap: '0.5rem',
                     marginBottom: '1.25rem',
                   }}>
-                    {statusButtons.map((btn, idx) => {
+                    {statusButtons.map((btn) => {
                       const isActive = booking.status === btn.key;
-                      const stepColors = [
-                        { active: '#64748b', light: '#f1f5f9', border: '#94a3b8' },   // waiting
-                        { active: '#0284c7', light: '#e0f2fe', border: '#38bdf8' },   // collected
-                        { active: '#d97706', light: '#fef3c7', border: '#fde68a' },   // in_transit
-                        { active: '#059669', light: '#dcfce7', border: '#6ee7b7' },   // reached_destination
-                      ];
-                      const col = stepColors[idx];
+                      const col = btn.col;
                       return (
                         <button
                           key={btn.key}
@@ -512,72 +519,95 @@ export default function AssignedBusBookings() {
                     })}
                   </div>
 
-                  {/* Big Keypad Style OTP Verification */}
-                  {booking.status === 'reached_destination' && (
-                    <div style={{ background: '#ecfdf5', border: '1.5px solid #6ee7b7', borderRadius: '12px', padding: '1.25rem' }}>
-                      <p style={{ fontWeight: 800, color: '#065f46', fontSize: '0.95rem', margin: '0 0 8px' }}>
-                        🔑 Verify Receiver 4-Digit OTP to Complete Delivery:
+                  {/* Branch Hub Delivery Notice for Driver */}
+                  {isCollectionBranch ? (
+                    <div style={{ background: '#f0fdf4', border: '1.5px solid #86efac', borderRadius: '12px', padding: '1rem', marginTop: '0.5rem' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                        <span style={{ fontSize: '1.2rem' }}>🏢</span>
+                        <span style={{ fontWeight: 800, color: '#166534', fontSize: '0.9rem' }}>
+                          Destination Hub: {collectionStop?.placeName} (Branch Staff Delivery)
+                        </span>
+                      </div>
+                      <p style={{ margin: 0, fontSize: '0.8125rem', color: '#15803d' }}>
+                        This parcel will be handed off to the destination branch staff upon arrival. Hub staff unloads it and verifies OTP with the receiver.
                       </p>
-                      <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={4}
-                          placeholder="••••"
-                          value={otpInputMap[booking._id] || ''}
-                          onChange={(e) => setOtpInputMap({ ...otpInputMap, [booking._id]: e.target.value })}
-                          style={{
-                            padding: '10px 14px',
-                            width: '160px',
-                            borderRadius: '10px',
-                            border: '2px solid #059669',
-                            fontWeight: 900,
-                            fontSize: '1.4rem',
-                            letterSpacing: '0.3em',
-                            textAlign: 'center',
-                            background: '#ffffff',
-                            color: '#065f46',
-                            boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.04)',
-                          }}
-                        />
-                        <button
-                          onClick={() => handleVerifyOtp(booking._id)}
-                          disabled={verifyingMap[booking._id]}
-                          style={{
-                            padding: '12px 22px',
-                            background: 'linear-gradient(135deg, #059669, #047857)',
-                            color: '#fff',
-                            border: 'none',
-                            borderRadius: '10px',
-                            fontWeight: 800,
-                            fontSize: '0.9rem',
-                            cursor: 'pointer',
-                            boxShadow: '0 4px 10px rgba(5,150,105,0.25)',
-                          }}
-                        >
-                          {verifyingMap[booking._id] ? 'Verifying...' : 'Verify & Deliver ✅'}
-                        </button>
-                      </div>
-
-                      <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #a7f3d0', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                        <label style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#047857' }}>
-                          📷 Delivery Proof Photo (Optional):
-                        </label>
-                        <input
-                          type="file"
-                          accept="image/*"
-                          capture="environment"
-                          onChange={(e) => handlePhotoChange(booking._id, e.target.files[0])}
-                          style={{ fontSize: '0.8125rem', color: '#065f46' }}
-                        />
-                        {photoMap[booking._id] && (
-                          <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 800, background: '#dcfce7', padding: '2px 8px', borderRadius: '10px' }}>
-                            ✓ Photo Attached
-                          </span>
-                        )}
-                      </div>
+                      {collectionStop?.branchSnapshot?.shopAddress && (
+                        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px dashed #bbf7d0', fontSize: '0.78rem', color: '#166534' }}>
+                          <div>📍 <strong>Hub Address:</strong> {collectionStop.branchSnapshot.shopAddress}</div>
+                          {collectionStop.branchSnapshot.contactPersonName && (
+                            <div>👤 <strong>Staff Contact:</strong> {collectionStop.branchSnapshot.contactPersonName} {collectionStop.branchSnapshot.mobile ? `(${collectionStop.branchSnapshot.mobile})` : ''}</div>
+                          )}
+                        </div>
+                      )}
                     </div>
+                  ) : (
+                    /* Big Keypad Style OTP Verification for Mid-Road / Legacy stops */
+                    booking.status === 'reached_destination' && (
+                      <div style={{ background: '#ecfdf5', border: '1.5px solid #6ee7b7', borderRadius: '12px', padding: '1.25rem' }}>
+                        <p style={{ fontWeight: 800, color: '#065f46', fontSize: '0.95rem', margin: '0 0 8px' }}>
+                          🔑 Verify Receiver 4-Digit OTP to Complete Delivery:
+                        </p>
+                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            pattern="[0-9]*"
+                            maxLength={4}
+                            placeholder="••••"
+                            value={otpInputMap[booking._id] || ''}
+                            onChange={(e) => setOtpInputMap({ ...otpInputMap, [booking._id]: e.target.value })}
+                            style={{
+                              padding: '10px 14px',
+                              width: '160px',
+                              borderRadius: '10px',
+                              border: '2px solid #059669',
+                              fontWeight: 900,
+                              fontSize: '1.4rem',
+                              letterSpacing: '0.3em',
+                              textAlign: 'center',
+                              background: '#ffffff',
+                              color: '#065f46',
+                              boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.04)',
+                            }}
+                          />
+                          <button
+                            onClick={() => handleVerifyOtp(booking._id)}
+                            disabled={verifyingMap[booking._id]}
+                            style={{
+                              padding: '12px 22px',
+                              background: 'linear-gradient(135deg, #059669, #047857)',
+                              color: '#fff',
+                              border: 'none',
+                              borderRadius: '10px',
+                              fontWeight: 800,
+                              fontSize: '0.9rem',
+                              cursor: 'pointer',
+                              boxShadow: '0 4px 10px rgba(5,150,105,0.25)',
+                            }}
+                          >
+                            {verifyingMap[booking._id] ? 'Verifying...' : 'Verify & Deliver ✅'}
+                          </button>
+                        </div>
+
+                        <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px dashed #a7f3d0', display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                          <label style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#047857' }}>
+                            📷 Delivery Proof Photo (Optional):
+                          </label>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            capture="environment"
+                            onChange={(e) => handlePhotoChange(booking._id, e.target.files[0])}
+                            style={{ fontSize: '0.8125rem', color: '#065f46' }}
+                          />
+                          {photoMap[booking._id] && (
+                            <span style={{ fontSize: '0.75rem', color: '#059669', fontWeight: 800, background: '#dcfce7', padding: '2px 8px', borderRadius: '10px' }}>
+                              ✓ Photo Attached
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    )
                   )}
                 </div>
               )}

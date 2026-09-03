@@ -14,6 +14,12 @@ export default function OperatorProfile() {
   const [passMessage, setPassMessage] = useState('');
   const [passError, setPassError] = useState('');
 
+  // Shop / Hub details state
+  const [shopData, setShopData] = useState({ shopAddress: '', contactPersonName: '' });
+  const [shopLoading, setShopLoading] = useState(false);
+  const [shopMessage, setShopMessage] = useState('');
+  const [shopError, setShopError] = useState('');
+
   const fetchProfile = async () => {
     setLoading(true);
     setError('');
@@ -25,6 +31,10 @@ export default function OperatorProfile() {
           email: res.data.user.email || '',
           mobile: res.data.user.mobile || '',
           role: res.data.user.role || '',
+        });
+        setShopData({
+          shopAddress: res.data.user.shopAddress || '',
+          contactPersonName: res.data.user.contactPersonName || '',
         });
       }
     } catch (err) {
@@ -87,6 +97,30 @@ export default function OperatorProfile() {
       setPassError(err.response?.data?.message || 'Failed to change password');
     } finally {
       setPassLoading(false);
+    }
+  };
+
+  const handleUpdateShopDetails = async (e) => {
+    e.preventDefault();
+    setShopMessage('');
+    setShopError('');
+    setShopLoading(true);
+    try {
+      const res = await api.patch('/user/update-shop-details', {
+        shopAddress: shopData.shopAddress,
+        contactPersonName: shopData.contactPersonName,
+      });
+      setShopMessage(res.data.message || 'Hub details updated successfully!');
+      if (res.data.user) {
+        setShopData({
+          shopAddress: res.data.user.shopAddress || '',
+          contactPersonName: res.data.user.contactPersonName || '',
+        });
+      }
+    } catch (err) {
+      setShopError(err.response?.data?.message || 'Failed to update hub details');
+    } finally {
+      setShopLoading(false);
     }
   };
 
@@ -256,6 +290,74 @@ export default function OperatorProfile() {
                     }}
                   >
                     {passLoading ? 'Updating...' : 'Change Password'}
+                  </button>
+                </div>
+              </form>
+            </div>
+            {/* Card 3: Hub / Shop Details */}
+            <div
+              style={{
+                background: '#ffffff',
+                borderRadius: '16px',
+                border: '1px solid #e5e7eb',
+                padding: '1.5rem',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
+              }}
+            >
+              <h2 style={{ fontSize: '1.15rem', fontWeight: 700, color: '#111827', marginBottom: '0.25rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+                🏪 Hub / Shop Details
+              </h2>
+              <p style={{ fontSize: '0.8125rem', color: '#6b7280', marginTop: 0, marginBottom: '1rem' }}>
+                If your account operates a physical parcel hub or shop, enter its address and the name of the staff contact person here. These details are frozen into bus routes when you are linked as a Branch Stop.
+              </p>
+
+              {shopMessage && <p style={{ color: '#059669', fontWeight: 600, marginBottom: '1rem' }}>{shopMessage}</p>}
+              {shopError && <p style={{ color: '#dc2626', fontWeight: 600, marginBottom: '1rem' }}>{shopError}</p>}
+
+              <form onSubmit={handleUpdateShopDetails} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                    Shop / Hub Address
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={shopData.shopAddress}
+                    onChange={(e) => setShopData({ ...shopData, shopAddress: e.target.value })}
+                    placeholder="e.g. Shop No. 4, Navjivan Complex, Nr. Railway Station, Rajkot — 360001"
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem', resize: 'vertical', boxSizing: 'border-box' }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: 600, color: '#374151', marginBottom: '4px' }}>
+                    Contact Person at Hub
+                  </label>
+                  <input
+                    type="text"
+                    value={shopData.contactPersonName}
+                    onChange={(e) => setShopData({ ...shopData, contactPersonName: e.target.value })}
+                    placeholder="e.g. Ramesh Patel"
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.9rem' }}
+                  />
+                </div>
+
+                <div style={{ textAlign: 'right', marginTop: '0.5rem' }}>
+                  <button
+                    type="submit"
+                    disabled={shopLoading}
+                    style={{
+                      padding: '8px 18px',
+                      background: '#0891b2',
+                      color: '#ffffff',
+                      border: 'none',
+                      borderRadius: '8px',
+                      fontWeight: 700,
+                      fontSize: '0.875rem',
+                      cursor: 'pointer',
+                      opacity: shopLoading ? 0.7 : 1,
+                    }}
+                  >
+                    {shopLoading ? 'Saving...' : 'Save Hub Details'}
                   </button>
                 </div>
               </form>

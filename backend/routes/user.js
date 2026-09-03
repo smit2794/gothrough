@@ -18,7 +18,7 @@ router.post('/create-branch', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Branch accounts cannot create sub-branches. Only parent companies can manage branches.' });
     }
 
-    const { branchName, email, password, mobile } = req.body;
+    const { branchName, email, password, mobile, shopAddress, contactPersonName } = req.body;
     if (!branchName || !email || !password || !mobile) {
       return res.status(400).json({ message: 'All fields (branchName, email, password, mobile) are required.' });
     }
@@ -47,6 +47,8 @@ router.post('/create-branch', authMiddleware, async (req, res) => {
       role: 'operator',
       verificationStatus: 'approved', // Branch inherits parent's approved status
       parentOperator: req.user.userId,
+      shopAddress: shopAddress ? shopAddress.trim() : null,
+      contactPersonName: contactPersonName ? contactPersonName.trim() : null,
     });
 
     await newBranch.save();
@@ -60,6 +62,8 @@ router.post('/create-branch', authMiddleware, async (req, res) => {
         mobile: newBranch.mobile,
         parentOperator: newBranch.parentOperator,
         verificationStatus: newBranch.verificationStatus,
+        shopAddress: newBranch.shopAddress,
+        contactPersonName: newBranch.contactPersonName,
         createdAt: newBranch.createdAt,
       },
     });
@@ -76,15 +80,99 @@ router.get('/my-branches', authMiddleware, async (req, res) => {
     }
 
     const requestingUser = await User.findById(req.user.userId);
-    if (!requestingUser || requestingUser.parentOperator !== null) {
-      return res.status(200).json({ branches: [], isBranch: true });
+    if (!requestingUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    const scopeIds = await getOperatorScopeIds(req.user.userId);
+    const companyBranches = await User.find({ _id: { $in: scopeIds }, role: 'operator' })
+      .select('_id name email mobile verificationStatus shopAddress contactPersonName createdAt parentOperator')
+      .sort({ createdAt: 1 });
+
+    if (requestingUser.parentOperator !== null) {
+      return res.status(200).json({ branches: [], companyBranches, isBranch: true });
     }
 
     const branches = await User.find({ parentOperator: req.user.userId })
-      .select('_id name email mobile verificationStatus createdAt')
+      .select('_id name email mobile verificationStatus shopAddress contactPersonName createdAt')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ branches, isBranch: false });
+    res.status(200).json({ branches, companyBranches, isBranch: false });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Update own shop/hub details (Any Operator)
+router.patch('/update-shop-details', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only operators can update shop details' });
+    }
+
+    const { shopAddress, contactPersonName } = req.body;
+
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.userId,
+      {
+        shopAddress: shopAddress !== undefined ? (shopAddress.trim() || null) : undefined,
+        contactPersonName: contactPersonName !== undefined ? (contactPersonName.trim() || null) : undefined,
+      },
+      { new: true, runValidators: true }
+    ).select('shopAddress contactPersonName');
+
+    if (!updatedUser) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+
+    res.status(200).json({
+      message: 'Shop/hub details updated successfully',
+      user: {
+        shopAddress: updatedUser.shopAddress,
+        contactPersonName: updatedUser.contactPersonName,
+      },
+    });
+  } catch (err) {
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Update a branch's shop/hub details (Parent Operator only)
+router.patch('/branch/:branchId/shop-details', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'operator') {
+      return res.status(403).json({ message: 'Only operators can update branch shop details' });
+    }
+
+    const requestingUser = await User.findById(req.user.userId);
+    if (!requestingUser || requestingUser.parentOperator !== null) {
+      return res.status(403).json({ message: 'Only parent operators can update branch shop details' });
+    }
+
+    const { branchId } = req.params;
+    const branch = await User.findById(branchId);
+    if (!branch) {
+      return res.status(404).json({ message: 'Branch account not found' });
+    }
+
+    if (!branch.parentOperator || branch.parentOperator.toString() !== req.user.userId) {
+      return res.status(403).json({ message: 'You can only update shop details for your own branches' });
+    }
+
+    const { shopAddress, contactPersonName } = req.body;
+
+    branch.shopAddress = shopAddress !== undefined ? (shopAddress.trim() || null) : branch.shopAddress;
+    branch.contactPersonName = contactPersonName !== undefined ? (contactPersonName.trim() || null) : branch.contactPersonName;
+    await branch.save();
+
+    res.status(200).json({
+      message: 'Branch shop details updated successfully',
+      branch: {
+        _id: branch._id,
+        shopAddress: branch.shopAddress,
+        contactPersonName: branch.contactPersonName,
+      },
+    });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }

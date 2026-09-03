@@ -19,12 +19,32 @@ function RegisterBus() {
           placeName: s.placeName || '',
           time: s.time || '',
           distanceFromStartKm: s.distanceFromStartKm !== undefined ? s.distanceFromStartKm : 0,
+          stopType: s.stopType || 'midroad',
+          linkedBranch: s.linkedBranch || (s.branchSnapshot?.branchId) || '',
         }))
       : [
-          { placeName: '', time: '', distanceFromStartKm: 0 },
-          { placeName: '', time: '', distanceFromStartKm: '' },
+          { placeName: '', time: '', distanceFromStartKm: 0, stopType: 'midroad', linkedBranch: '' },
+          { placeName: '', time: '', distanceFromStartKm: '', stopType: 'midroad', linkedBranch: '' },
         ]
   );
+
+  const [branches, setBranches] = useState([]);
+  const [loadingBranches, setLoadingBranches] = useState(true);
+
+  useEffect(() => {
+    const fetchBranches = async () => {
+      try {
+        const res = await api.get('/user/my-branches');
+        const branchList = res.data.companyBranches || res.data.branches || [];
+        setBranches(branchList);
+      } catch (err) {
+        console.error('Failed to load company branches:', err);
+      } finally {
+        setLoadingBranches(false);
+      }
+    };
+    fetchBranches();
+  }, []);
 
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -106,7 +126,19 @@ function RegisterBus() {
   };
 
   const addStop = () => {
-    setStops([...stops, { placeName: '', time: '', distanceFromStartKm: '' }]);
+    setStops([...stops, { placeName: '', time: '', distanceFromStartKm: '', stopType: 'midroad', linkedBranch: '' }]);
+  };
+
+  const handleBranchSelect = (idx, branchId) => {
+    const updated = [...stops];
+    updated[idx].linkedBranch = branchId;
+    if (branchId) {
+      const selected = branches.find((b) => b._id === branchId);
+      if (selected && !updated[idx].placeName.trim()) {
+        updated[idx].placeName = selected.name;
+      }
+    }
+    setStops(updated);
   };
 
   const removeStop = (index) => {
@@ -154,13 +186,22 @@ function RegisterBus() {
       return;
     }
 
+    for (let i = 0; i < stops.length; i++) {
+      if (stops[i].stopType === 'branch' && !stops[i].linkedBranch) {
+        setError(`Please select a branch hub for Stop ${i + 1} (${stops[i].placeName || 'Unnamed'}), or switch its category to Mid-Road Stop.`);
+        return;
+      }
+    }
+
     setLoading(true);
 
     try {
       const formattedStops = stops.map((s, idx) => ({
-        placeName: s.placeName,
+        placeName: s.placeName.trim(),
         time: s.time,
         distanceFromStartKm: idx === 0 ? 0 : Number(s.distanceFromStartKm),
+        stopType: s.stopType || 'midroad',
+        linkedBranch: s.stopType === 'branch' ? s.linkedBranch : null,
       }));
 
       const payload = {
@@ -302,6 +343,126 @@ function RegisterBus() {
                         </button>
                       )}
                     </div>
+                  </div>
+
+                  {/* Stop Category Selector & Hub Details */}
+                  <div style={{ background: '#ffffff', borderRadius: '8px', padding: '10px 12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px' }}>
+                      <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#334155' }}>
+                        Stop Category:
+                      </span>
+                      <div style={{ display: 'flex', gap: '6px' }}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            handleStopChange(idx, 'stopType', 'midroad');
+                            handleStopChange(idx, 'linkedBranch', '');
+                          }}
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            border: (stop.stopType || 'midroad') === 'midroad' ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                            background: (stop.stopType || 'midroad') === 'midroad' ? '#e0f2fe' : '#ffffff',
+                            color: (stop.stopType || 'midroad') === 'midroad' ? '#0369a1' : '#64748b',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          🛣️ Mid-Road Stop
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleStopChange(idx, 'stopType', 'branch')}
+                          style={{
+                            padding: '4px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.75rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            border: stop.stopType === 'branch' ? '1px solid #059669' : '1px solid #cbd5e1',
+                            background: stop.stopType === 'branch' ? '#dcfce7' : '#ffffff',
+                            color: stop.stopType === 'branch' ? '#15803d' : '#64748b',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          🏢 Branch Stop (Hub)
+                        </button>
+                      </div>
+                    </div>
+
+                    {stop.stopType === 'branch' ? (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '2px' }}>
+                        <div>
+                          <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '4px' }}>
+                            Linked Company Branch / Shop *
+                          </label>
+                          <select
+                            value={stop.linkedBranch || ''}
+                            onChange={(e) => handleBranchSelect(idx, e.target.value)}
+                            required
+                            style={{
+                              width: '100%',
+                              padding: '8px 10px',
+                              borderRadius: '6px',
+                              border: '1px solid #cbd5e1',
+                              fontSize: '0.8125rem',
+                              background: '#f8fafc',
+                              color: '#1e293b',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <option value="">-- Select Company Branch Hub --</option>
+                            {branches.map((b) => (
+                              <option key={b._id} value={b._id}>
+                                {b.name} {b.shopAddress ? `• ${b.shopAddress.slice(0, 35)}...` : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        {/* Selected Hub Snapshot Preview Card */}
+                        {stop.linkedBranch && (() => {
+                          const selected = branches.find((b) => b._id === stop.linkedBranch);
+                          if (!selected) return null;
+                          return (
+                            <div style={{
+                              background: '#f0fdf4',
+                              border: '1px solid #bbf7d0',
+                              borderRadius: '6px',
+                              padding: '8px 12px',
+                              fontSize: '0.78rem',
+                              color: '#166534',
+                            }}>
+                              <div style={{ fontWeight: 700, marginBottom: '3px' }}>
+                                🏢 Hub: {selected.name}
+                              </div>
+                              <div style={{ marginBottom: '2px' }}>
+                                <strong>📍 Shop Address:</strong> {selected.shopAddress || <span style={{ fontStyle: 'italic', color: '#9ca3af' }}>No address set yet</span>}
+                              </div>
+                              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
+                                <span><strong>👤 Staff Contact:</strong> {selected.contactPersonName || '—'}</span>
+                                <span><strong>📞 Mobile:</strong> {selected.mobile || '—'}</span>
+                              </div>
+                              <div style={{ fontSize: '0.7rem', color: '#15803d', marginTop: '4px', fontStyle: 'italic' }}>
+                                ❄️ These details will be frozen into this journey stop snapshot.
+                              </div>
+                            </div>
+                          );
+                        })()}
+
+                        {branches.length === 0 && !loadingBranches && (
+                          <div style={{ fontSize: '0.75rem', color: '#b45309', background: '#fffbeb', border: '1px solid #fde68a', borderRadius: '6px', padding: '6px 10px' }}>
+                            ⚠️ No branch accounts found. You can add branch offices in "Manage Branches" or use Mid-Road Stop.
+                          </div>
+                        )}
+                      </div>
+                    ) : (
+                      <div style={{ fontSize: '0.73rem', color: '#64748b', fontStyle: 'italic' }}>
+                        Roadside stop: Driver handles parcel pickup and verifies delivery OTP over phone.
+                      </div>
+                    )}
                   </div>
 
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>

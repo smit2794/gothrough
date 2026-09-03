@@ -18,6 +18,14 @@ export const getBookingStatusStyle = (status) => {
         label: 'Delivered',
         icon: '✅',
       };
+    case 'unloaded_at_destination':
+      return {
+        bg: '#f3e8ff',
+        color: '#6b21a8',
+        border: '#d8b4fe',
+        label: 'At Destination Hub',
+        icon: '📍',
+      };
     case 'reached_destination':
       return {
         bg: '#f3e8ff',
@@ -33,6 +41,22 @@ export const getBookingStatusStyle = (status) => {
         border: '#93c5fd',
         label: 'In Transit',
         icon: '🚌',
+      };
+    case 'loaded_on_bus':
+      return {
+        bg: '#e0e7ff',
+        color: '#3730a3',
+        border: '#c7d2fe',
+        label: 'Loaded on Bus',
+        icon: '🚌',
+      };
+    case 'dropped_at_origin':
+      return {
+        bg: '#fef3c7',
+        color: '#92400e',
+        border: '#fde68a',
+        label: 'Dropped at Hub',
+        icon: '🏪',
       };
     case 'collected':
       return {

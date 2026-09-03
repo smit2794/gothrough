@@ -8,6 +8,23 @@ const stopSchema = new mongoose.Schema({
     actualTime: { type: String, default: null }, // e.g. "17:12"
     note: { type: String, default: null },       // e.g. "Running 15 min early"
     updatedAt: { type: Date, default: null }
+  },
+  stopType: {
+    type: String,
+    enum: ['branch', 'midroad'],
+    default: 'midroad'
+  },
+  linkedBranch: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'User',
+    default: null
+  },
+  branchSnapshot: {
+    branchId: { type: String, default: null },
+    branchName: { type: String, default: null },
+    shopAddress: { type: String, default: null },
+    contactPersonName: { type: String, default: null },
+    mobile: { type: String, default: null }
   }
 }, { _id: true });
 
