@@ -222,6 +222,14 @@ function MyBuses() {
             )}
           </div>
           <div className="jcard__actions">
+            <button
+              className="jcard__btn"
+              style={{ background: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0' }}
+              onClick={() => navigate(`/operator/bus-bookings/${bus._id}`)}
+              title="View Bookings for this journey"
+            >
+              📋 Bookings
+            </button>
             {!isCancelled && bus.status === 'scheduled' && (
               <button className="jcard__btn jcard__btn--amber" onClick={() => handleOpenEdit(bus)} title="Edit Route">
                 ✏️ Edit

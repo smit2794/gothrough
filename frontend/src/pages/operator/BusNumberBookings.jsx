@@ -1,11 +1,14 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
+import { useAuth } from '../../context/AuthContext';
 import OperatorHeader from './OperatorHeader';
 
 export default function BusNumberBookings() {
   const { busNumber } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const currentUserId = user?.userId || user?._id;
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -13,6 +16,105 @@ export default function BusNumberBookings() {
 
   const [filterDate, setFilterDate] = useState('');
   const [filterPlace, setFilterPlace] = useState('');
+
+  // Hub actions state
+  const [actionLoadingMap, setActionLoadingMap] = useState({});
+  const [feedbackMap, setFeedbackMap] = useState({});
+  const [otpInputMap, setOtpInputMap] = useState({});
+
+  const handleMarkReceived = async (bookingId) => {
+    setActionLoadingMap((prev) => ({ ...prev, [bookingId]: true }));
+    setFeedbackMap((prev) => ({ ...prev, [bookingId]: null }));
+    try {
+      const res = await api.patch(`/booking/${bookingId}/mark-received`);
+      setBookings((prev) =>
+        prev.map((b) => (b._id === bookingId ? { ...b, status: res.data.booking.status } : b))
+      );
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'success', message: 'Parcel marked as received at origin hub!' },
+      }));
+    } catch (err) {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'error', message: err.response?.data?.message || 'Failed to mark received' },
+      }));
+    } finally {
+      setActionLoadingMap((prev) => ({ ...prev, [bookingId]: false }));
+    }
+  };
+
+  const handleMarkLoaded = async (bookingId) => {
+    setActionLoadingMap((prev) => ({ ...prev, [bookingId]: true }));
+    setFeedbackMap((prev) => ({ ...prev, [bookingId]: null }));
+    try {
+      const res = await api.patch(`/booking/${bookingId}/mark-loaded`);
+      setBookings((prev) =>
+        prev.map((b) => (b._id === bookingId ? { ...b, status: res.data.booking.status } : b))
+      );
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'success', message: 'Parcel marked as loaded onto bus!' },
+      }));
+    } catch (err) {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'error', message: err.response?.data?.message || 'Failed to mark loaded' },
+      }));
+    } finally {
+      setActionLoadingMap((prev) => ({ ...prev, [bookingId]: false }));
+    }
+  };
+
+  const handleMarkUnloaded = async (bookingId) => {
+    setActionLoadingMap((prev) => ({ ...prev, [bookingId]: true }));
+    setFeedbackMap((prev) => ({ ...prev, [bookingId]: null }));
+    try {
+      const res = await api.patch(`/booking/${bookingId}/mark-unloaded`);
+      setBookings((prev) =>
+        prev.map((b) => (b._id === bookingId ? { ...b, status: res.data.booking.status } : b))
+      );
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'success', message: 'Parcel marked as unloaded at destination hub!' },
+      }));
+    } catch (err) {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'error', message: err.response?.data?.message || 'Failed to mark unloaded' },
+      }));
+    } finally {
+      setActionLoadingMap((prev) => ({ ...prev, [bookingId]: false }));
+    }
+  };
+
+  const handleVerifyDelivery = async (bookingId) => {
+    const otp = otpInputMap[bookingId];
+    if (!otp || !otp.trim()) {
+      alert('Please enter the 4-digit OTP provided by the receiver.');
+      return;
+    }
+
+    setActionLoadingMap((prev) => ({ ...prev, [bookingId]: true }));
+    setFeedbackMap((prev) => ({ ...prev, [bookingId]: null }));
+    try {
+      const res = await api.patch(`/booking/${bookingId}/verify-delivery`, { otp: otp.trim() });
+      setBookings((prev) =>
+        prev.map((b) => (b._id === bookingId ? { ...b, status: res.data.booking.status } : b))
+      );
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'success', message: 'Delivery verified successfully! Parcel delivered.' },
+      }));
+    } catch (err) {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'error', message: err.response?.data?.message || 'Verification failed. Incorrect OTP.' },
+      }));
+    } finally {
+      setActionLoadingMap((prev) => ({ ...prev, [bookingId]: false }));
+    }
+  };
 
   useEffect(() => {
     const fetchBookings = async () => {
@@ -218,6 +320,23 @@ export default function BusNumberBookings() {
           const isCash = booking.paymentMethod === 'cash';
           const isCancelled = booking.status === 'cancelled';
 
+          const handoverStop = booking.bus?.stops?.find((s) => s.placeName === booking.handoverStop?.placeName);
+          const collectionStop = booking.bus?.stops?.find((s) => s.placeName === booking.collectionStop?.placeName);
+
+          const isOriginBranch = handoverStop?.stopType === 'branch' && (
+            handoverStop?.linkedBranch?.toString() === currentUserId ||
+            handoverStop?.branchSnapshot?.branchId?.toString() === currentUserId ||
+            !user?.parentOperator
+          );
+
+          const isDestBranch = collectionStop?.stopType === 'branch' && (
+            collectionStop?.linkedBranch?.toString() === currentUserId ||
+            collectionStop?.branchSnapshot?.branchId?.toString() === currentUserId ||
+            !user?.parentOperator
+          );
+
+          const feedback = feedbackMap[booking._id];
+
           const formattedJourneyDate = booking.bus?.journeyDate
             ? new Date(booking.bus.journeyDate).toLocaleDateString(undefined, {
                 weekday: 'short',
@@ -244,7 +363,7 @@ export default function BusNumberBookings() {
               <div
                 style={{
                   display: 'flex',
-                  justify: 'space-between',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
                   borderBottom: '1px solid #e5e7eb',
                   paddingBottom: '0.875rem',
@@ -254,8 +373,20 @@ export default function BusNumberBookings() {
                 }}
               >
                 <div>
-                  <div style={{ fontSize: '1.05rem', fontWeight: 700, color: isCancelled ? '#6b7280' : '#111827' }}>
-                    📍 {booking.handoverStop?.placeName} ({booking.handoverStop?.time}) <span style={{ color: '#9ca3af', margin: '0 6px' }}>→</span> 🏁 {booking.collectionStop?.placeName} ({booking.collectionStop?.time})
+                  <div style={{ fontSize: '1.05rem', fontWeight: 700, color: isCancelled ? '#6b7280' : '#111827', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                    <span>📍 {booking.handoverStop?.placeName} ({booking.handoverStop?.time})</span>
+                    {handoverStop?.stopType === 'branch' && (
+                      <span style={{ background: '#dcfce7', color: '#166534', fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '8px' }}>
+                        🏢 Origin Hub
+                      </span>
+                    )}
+                    <span style={{ color: '#9ca3af', margin: '0 4px' }}>→</span>
+                    <span>🏁 {booking.collectionStop?.placeName} ({booking.collectionStop?.time})</span>
+                    {collectionStop?.stopType === 'branch' && (
+                      <span style={{ background: '#ede9fe', color: '#6d28d9', fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: '8px' }}>
+                        🏢 Dest Hub
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: '0.85rem', color: '#6b7280', marginTop: '4px', fontWeight: 500 }}>
                     📅 <strong>Journey Date:</strong> <span style={{ color: '#ea580c', fontWeight: 700 }}>{formattedJourneyDate}</span> | Booking ID: <span style={{ fontFamily: 'monospace' }}>{booking._id}</span>
@@ -373,6 +504,134 @@ export default function BusNumberBookings() {
                   )}
                 </div>
               )}
+
+              {/* Operator Hub Actions Panel */}
+              <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e5e7eb' }}>
+                {feedback && (
+                  <div style={{
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    fontSize: '0.85rem',
+                    fontWeight: 600,
+                    marginBottom: '10px',
+                    background: feedback.type === 'success' ? '#f0fdf4' : '#fef2f2',
+                    color: feedback.type === 'success' ? '#166534' : '#991b1b',
+                    border: `1px solid ${feedback.type === 'success' ? '#bbf7d0' : '#fecaca'}`,
+                  }}>
+                    {feedback.message}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+                  {/* Origin Hub Actions */}
+                  {isOriginBranch && booking.status === 'booking_confirmed' && (
+                    <button
+                      onClick={() => handleMarkReceived(booking._id)}
+                      disabled={actionLoadingMap[booking._id]}
+                      style={{
+                        padding: '8px 16px',
+                        background: '#0891b2',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        fontSize: '0.8125rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {actionLoadingMap[booking._id] ? 'Updating...' : '📥 Mark Received at Hub'}
+                    </button>
+                  )}
+
+                  {isOriginBranch && booking.status === 'dropped_at_origin' && (
+                    <button
+                      onClick={() => handleMarkLoaded(booking._id)}
+                      disabled={actionLoadingMap[booking._id]}
+                      style={{
+                        padding: '8px 16px',
+                        background: '#2563eb',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        fontSize: '0.8125rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {actionLoadingMap[booking._id] ? 'Updating...' : '🚌 Mark Loaded on Bus'}
+                    </button>
+                  )}
+
+                  {/* Destination Hub Actions */}
+                  {isDestBranch && ['in_transit', 'loaded_on_bus'].includes(booking.status) && (
+                    <button
+                      onClick={() => handleMarkUnloaded(booking._id)}
+                      disabled={actionLoadingMap[booking._id]}
+                      style={{
+                        padding: '8px 16px',
+                        background: '#7c3aed',
+                        color: '#ffffff',
+                        border: 'none',
+                        borderRadius: '8px',
+                        fontWeight: 700,
+                        fontSize: '0.8125rem',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {actionLoadingMap[booking._id] ? 'Updating...' : '📍 Mark Unloaded at Hub'}
+                    </button>
+                  )}
+
+                  {/* Destination Hub OTP Verification */}
+                  {(isDestBranch || (collectionStop?.stopType !== 'branch' && booking.status === 'reached_destination')) &&
+                    ['unloaded_at_destination', 'reached_destination'].includes(booking.status) && (
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', background: '#ecfdf5', padding: '8px 12px', borderRadius: '8px', border: '1px solid #a7f3d0', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: '#065f46' }}>
+                          🔑 Receiver OTP:
+                        </span>
+                        <input
+                          type="text"
+                          maxLength={4}
+                          placeholder="4-digit OTP"
+                          value={otpInputMap[booking._id] || ''}
+                          onChange={(e) => setOtpInputMap({ ...otpInputMap, [booking._id]: e.target.value })}
+                          style={{
+                            width: '110px',
+                            padding: '6px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid #059669',
+                            fontWeight: 700,
+                            fontSize: '0.9rem',
+                            textAlign: 'center',
+                            letterSpacing: '0.15em',
+                          }}
+                        />
+                        <button
+                          onClick={() => handleVerifyDelivery(booking._id)}
+                          disabled={actionLoadingMap[booking._id]}
+                          style={{
+                            padding: '6px 14px',
+                            background: '#059669',
+                            color: '#ffffff',
+                            border: 'none',
+                            borderRadius: '6px',
+                            fontWeight: 700,
+                            fontSize: '0.8125rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {actionLoadingMap[booking._id] ? 'Verifying...' : 'Verify & Deliver ✅'}
+                        </button>
+                      </div>
+                    )}
+
+                  {!isOriginBranch && !isDestBranch && (
+                    <span style={{ fontSize: '0.78rem', color: '#6b7280', fontStyle: 'italic' }}>
+                      {booking.status === 'delivered' ? '✅ Parcel successfully delivered' : 'ℹ️ Hub actions managed by responsible branch account'}
+                    </span>
+                  )}
+                </div>
+              </div>
             </div>
           );
         })}

@@ -1,7 +1,9 @@
 import { useState, useEffect, useRef } from 'react';
 import api from '../api/axios';
+import { useAuth } from '../context/AuthContext';
 
 export default function NotificationBell() {
+  const { user } = useAuth();
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
@@ -10,6 +12,9 @@ export default function NotificationBell() {
   const dropdownRef = useRef(null);
 
   const fetchNotifications = async () => {
+    const token = localStorage.getItem('gt_token');
+    if (!token || !user) return;
+
     try {
       const res = await api.get('/notification/my-notifications');
       setNotifications(res.data.notifications || []);
@@ -20,10 +25,16 @@ export default function NotificationBell() {
   };
 
   useEffect(() => {
+    if (!user) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+
     fetchNotifications();
     const interval = setInterval(fetchNotifications, 30000); // Poll every 30s
     return () => clearInterval(interval);
-  }, []);
+  }, [user]);
 
   // Close dropdown on outside click
   useEffect(() => {

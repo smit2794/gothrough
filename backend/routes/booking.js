@@ -482,8 +482,16 @@ router.patch('/:bookingId/mark-received', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'This booking origin stop is not a branch hub.' });
     }
 
-    if (handoverStop.linkedBranch.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'Only the specific branch linked to the origin hub can mark this parcel as received.' });
+    const caller = await User.findById(req.user.userId).select('parentOperator role');
+    const isParentOperator = caller && !caller.parentOperator;
+    const scopeIds = isParentOperator ? await getOperatorScopeIds(req.user.userId) : [];
+
+    const isAuthorized =
+      handoverStop.linkedBranch.toString() === req.user.userId ||
+      (isParentOperator && scopeIds.includes(handoverStop.linkedBranch.toString()));
+
+    if (!isAuthorized) {
+      return res.status(403).json({ message: 'Only the specific branch linked to the origin hub (or parent company operator) can mark this parcel as received.' });
     }
 
     if (booking.status !== 'booking_confirmed') {
@@ -524,8 +532,16 @@ router.patch('/:bookingId/mark-loaded', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'This booking origin stop is not a branch hub.' });
     }
 
-    if (handoverStop.linkedBranch.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'Only the specific branch linked to the origin hub can mark this parcel as loaded.' });
+    const caller = await User.findById(req.user.userId).select('parentOperator role');
+    const isParentOperator = caller && !caller.parentOperator;
+    const scopeIds = isParentOperator ? await getOperatorScopeIds(req.user.userId) : [];
+
+    const isAuthorized =
+      handoverStop.linkedBranch.toString() === req.user.userId ||
+      (isParentOperator && scopeIds.includes(handoverStop.linkedBranch.toString()));
+
+    if (!isAuthorized) {
+      return res.status(403).json({ message: 'Only the specific branch linked to the origin hub (or parent company operator) can mark this parcel as loaded.' });
     }
 
     if (booking.status !== 'dropped_at_origin') {
@@ -566,8 +582,16 @@ router.patch('/:bookingId/mark-unloaded', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'This booking destination stop is not a branch hub.' });
     }
 
-    if (collectionStop.linkedBranch.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'Only the specific branch linked to the destination hub can mark this parcel as unloaded.' });
+    const caller = await User.findById(req.user.userId).select('parentOperator role');
+    const isParentOperator = caller && !caller.parentOperator;
+    const scopeIds = isParentOperator ? await getOperatorScopeIds(req.user.userId) : [];
+
+    const isAuthorized =
+      collectionStop.linkedBranch.toString() === req.user.userId ||
+      (isParentOperator && scopeIds.includes(collectionStop.linkedBranch.toString()));
+
+    if (!isAuthorized) {
+      return res.status(403).json({ message: 'Only the specific branch linked to the destination hub (or parent company operator) can mark this parcel as unloaded.' });
     }
 
     if (!['in_transit', 'loaded_on_bus'].includes(booking.status)) {
@@ -735,14 +759,21 @@ router.patch('/:bookingId/verify-delivery', authMiddleware, async (req, res) => 
         });
       }
     } else if (req.user.role === 'operator') {
+      const caller = await User.findById(req.user.userId).select('parentOperator role');
+      const isParentOperator = caller && !caller.parentOperator;
+      const scopeIds = await getOperatorScopeIds(req.user.userId);
+
       if (isBranchStop) {
-        if (!collectionStop.linkedBranch || collectionStop.linkedBranch.toString() !== req.user.userId) {
+        const isAuthorized =
+          (collectionStop.linkedBranch && collectionStop.linkedBranch.toString() === req.user.userId) ||
+          (isParentOperator && collectionStop.linkedBranch && scopeIds.includes(collectionStop.linkedBranch.toString()));
+
+        if (!isAuthorized) {
           return res.status(403).json({
-            message: 'Only the specific branch linked to the destination hub can verify delivery for this parcel.',
+            message: 'Only the specific branch linked to the destination hub (or parent company operator) can verify delivery for this parcel.',
           });
         }
       } else {
-        const scopeIds = await getOperatorScopeIds(req.user.userId);
         if (!scopeIds.includes(booking.bus.operator.toString())) {
           return res.status(403).json({
             message: 'You can only verify deliveries for buses operated by your company fleet.',

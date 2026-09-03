@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import OperatorHeader from './OperatorHeader';
@@ -346,8 +346,8 @@ export default function ManageBranches() {
                     </thead>
                     <tbody>
                       {branches.map((b) => (
-                        <>
-                          <tr key={b._id} style={{ borderBottom: editShopMap[b._id] ? 'none' : '1px solid #f3f4f6' }}>
+                        <Fragment key={b._id}>
+                          <tr style={{ borderBottom: editShopMap[b._id] ? 'none' : '1px solid #f3f4f6' }}>
                             <td style={{ padding: '12px', fontWeight: 700, color: '#111827' }}>
                               🏢 {b.name}
                             </td>
@@ -476,7 +476,7 @@ export default function ManageBranches() {
                               </td>
                             </tr>
                           )}
-                        </>
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>

@@ -167,12 +167,14 @@ export default function BusBookings() {
 
           const isOriginBranch = handoverStop?.stopType === 'branch' && (
             handoverStop?.linkedBranch?.toString() === currentUserId ||
-            handoverStop?.branchSnapshot?.branchId?.toString() === currentUserId
+            handoverStop?.branchSnapshot?.branchId?.toString() === currentUserId ||
+            !user?.parentOperator
           );
 
           const isDestBranch = collectionStop?.stopType === 'branch' && (
             collectionStop?.linkedBranch?.toString() === currentUserId ||
-            collectionStop?.branchSnapshot?.branchId?.toString() === currentUserId
+            collectionStop?.branchSnapshot?.branchId?.toString() === currentUserId ||
+            !user?.parentOperator
           );
 
           const feedback = feedbackMap[booking._id];
