@@ -1,0 +1,434 @@
+/* ============================================================
+   Issues.css — Operator "Driver Issue Resolution Center" Page
+   Editorial luxury redesign matching reference mockup
+   ============================================================ */
+
+.iss-page {
+  min-height: calc(100vh - 68px);
+  background: #fcf8f5;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  color: #2c221e;
+  padding-bottom: 3.5rem;
+}
+
+.iss-main {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem;
+}
+
+/* ── Page Header ── */
+.iss-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.iss-header__tags {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+
+.iss-tag-orange {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #b45309;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iss-tag-sand {
+  background: #eee4db;
+  color: #5c5047;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 9999px;
+}
+
+.iss-header__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iss-header__subtitle {
+  font-size: 0.9rem;
+  color: #7d6e64;
+  margin: 0;
+}
+
+.iss-header__right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.iss-status-pill {
+  background: #fdf8f4;
+  border: 1px solid #ebd9ca;
+  border-radius: 12px;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #2b221e;
+}
+
+.iss-status-pill__icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+}
+
+.iss-btn-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #a84a1e;
+  background: linear-gradient(135deg, #b8521d, #9c4015);
+  color: #ffffff;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: none;
+  cursor: pointer;
+  transition: all 160ms ease;
+  white-space: nowrap;
+}
+
+.iss-btn-filter:hover {
+  background: linear-gradient(135deg, #c45a22, #a84618);
+}
+
+/* ── 3 Top KPI Cards ── */
+.iss-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.iss-kpi-card {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+}
+
+.iss-kpi-card__label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7d6e64;
+  margin-bottom: 4px;
+}
+
+.iss-kpi-card__value {
+  font-size: 1.65rem;
+  font-weight: 800;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #2b221e;
+  line-height: 1.15;
+}
+
+.iss-kpi-card__sub {
+  font-size: 0.75rem;
+  color: #a04e18;
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.iss-kpi-card__sub--neutral {
+  color: #7d6e64;
+}
+
+.iss-kpi-card__badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+/* ── Incident Cards List ── */
+.iss-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.iss-card {
+  background: #ffffff;
+  border: 1px solid #f4e8dc;
+  border-left: 5px solid #a04e18;
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+}
+
+.iss-card--pending {
+  border-left-color: #d97706;
+}
+
+.iss-card__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+}
+
+.iss-card__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.iss-card__icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+}
+
+.iss-card__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0;
+}
+
+.iss-card__meta {
+  font-size: 0.8rem;
+  color: #7d6e64;
+  margin-top: 2px;
+}
+
+.iss-badge-resolved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fcefe7;
+  border: 1px solid #ebd9ca;
+  color: #a04e18;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.iss-badge-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #b45309;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+/* ── Reporter Strip ── */
+.iss-reporter-strip {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 10px;
+  padding: 8px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.825rem;
+  color: #6e6055;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iss-reporter-name {
+  font-weight: 600;
+  color: #2b221e;
+}
+
+.iss-reporter-phone {
+  color: #a04e18;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.iss-location-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.775rem;
+  color: #7d6e64;
+}
+
+/* ── Driver Issue Text Box ── */
+.iss-box {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 0.85rem;
+}
+
+.iss-box__label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #7d6e64;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.iss-box__label--operator {
+  color: #a04e18;
+}
+
+.iss-box__text {
+  font-size: 0.85rem;
+  color: #2b221e;
+  font-style: italic;
+}
+
+/* ── Card Footer ── */
+.iss-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.775rem;
+  color: #7d6e64;
+  border-top: 1px solid #f4e8dc;
+  padding-top: 0.75rem;
+  margin-top: 0.5rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.iss-card__footer-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iss-card__footer-right {
+  display: flex;
+  gap: 8px;
+}
+
+.iss-btn-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f7ede4;
+  border: 1px solid #ebd9ca;
+  color: #5a3d28;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 140ms ease;
+}
+
+.iss-btn-sub:hover {
+  background: #ebd9ca;
+}
+
+/* ── Summary & Pagination ── */
+.iss-summary-bar {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 12px;
+  padding: 0.85rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.825rem;
+  color: #7d6e64;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.iss-summary-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.iss-page-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.iss-page-btn {
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid #ebd9ca;
+  background: #ffffff;
+  color: #5c5047;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.iss-page-btn--active {
+  background: #a04e18;
+  color: #ffffff;
+  border-color: #a04e18;
+}
+
+@media (max-width: 1024px) {
+  .iss-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,238 +1,499 @@
-.search-buses-container {
-  max-width: 960px;
-  margin: 2rem auto;
-  padding: 0 1rem;
+/* ============================================================
+   SearchBuses.css — Customer Dashboard Redesign
+   Matching exact reference design (media_1791800658049.png)
+   ============================================================ */
+
+.c-dash-wrap {
+  min-height: calc(100vh - 68px);
+  background: #ffffff;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  color: #0f172a;
+  padding-bottom: 3rem;
 }
 
-.search-buses-title {
-  font-size: 1.75rem;
+.c-dash-inner {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 2.5rem;
+}
+
+/* ── 1. Active Parcel Bookings Quick Tracker Banner ── */
+.c-tracker-banner {
+  background: #172033;
+  border-radius: 16px;
+  padding: 1.15rem 1.75rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+}
+
+.c-tracker-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.c-tracker-banner__icon {
+  font-size: 1.85rem;
+  line-height: 1;
+}
+
+.c-tracker-banner__title {
+  font-size: 1.05rem;
   font-weight: 800;
-  color: var(--color-text-heading, #111827);
-  margin-bottom: 0.5rem;
-  text-align: center;
+  color: #ffffff;
+  margin: 0 0 2px;
 }
 
-.search-buses-subtitle {
-  text-align: center;
-  color: var(--color-text-secondary, #6b7280);
-  font-size: 0.95rem;
-  margin-bottom: 2rem;
+.c-tracker-banner__sub {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  margin: 0;
 }
 
-/* RedBus / Premium Style Search Card */
-.search-card-form {
+.c-tracker-banner__btn {
+  background: #ea580c;
+  color: #ffffff;
+  padding: 9px 20px;
+  border-radius: 9px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 160ms ease;
+  box-shadow: 0 2px 8px rgba(234, 88, 12, 0.3);
+}
+
+.c-tracker-banner__btn:hover {
+  background: #c2410c;
+  transform: translateY(-1px);
+}
+
+/* ── 2. Panoramic Scenic Hero Banner ── */
+.c-hero-banner {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  height: 290px;
+  margin-bottom: 1.75rem;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+.c-hero-banner__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.c-hero-banner__overlay {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.25) 0%, rgba(15, 23, 42, 0.65) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.25rem;
+  justify-content: center;
+  text-align: center;
+  padding: 1.5rem;
+}
+
+.c-hero-banner__chip {
+  background: rgba(24, 32, 47, 0.75);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: #f1f5f9;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: 9999px;
+  margin-bottom: 0.75rem;
+  letter-spacing: 0.02em;
+}
+
+.c-hero-banner__title {
+  font-size: 2.35rem;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 0 0 0.4rem;
+  letter-spacing: -0.02em;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+
+.c-hero-banner__sub {
+  font-size: 1rem;
+  font-weight: 500;
+  color: #f8fafc;
+  margin: 0;
+  max-width: 640px;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* ── 3. Redesigned Floating Search Card ── */
+.c-search-card-wrap {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
   margin-bottom: 2.5rem;
 }
 
-.search-card {
+.c-search-form {
   display: flex;
   align-items: center;
-  background: #ffffff;
-  border: 1px solid var(--color-border, #cbd5e1);
-  border-radius: 18px;
-  box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.1);
-  padding: 0.35rem 0.5rem;
+  gap: 0.85rem;
   width: 100%;
-  position: relative;
 }
 
-.search-card-section {
-  flex: 1;
+.c-search-box {
+  flex: 1.2;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 0.55rem 0.95rem;
   display: flex;
   flex-direction: column;
-  padding: 0.85rem 1.25rem;
   position: relative;
-  transition: background 0.15s ease;
-  border-radius: 12px;
+  transition: border-color 150ms ease, background 150ms ease;
 }
 
-.search-card-section:hover {
-  background: #f8fafc;
+.c-search-box:focus-within {
+  border-color: #ea580c;
+  background: #ffffff;
 }
 
-.search-card-section:not(:last-child) {
-  border-right: 1px solid #e2e8f0;
+.c-search-box--date {
+  flex: 1;
 }
 
-.search-card-label {
-  font-size: 0.725rem;
+.c-search-label {
+  font-size: 0.68rem;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: var(--gt-orange-600, #ea580c);
-  margin-bottom: 0.35rem;
-  display: flex;
-  align-items: center;
-  gap: 4px;
+  color: #ea580c;
+  margin-bottom: 3px;
 }
 
-.search-card-input {
+.c-search-input-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.c-search-icon {
+  font-size: 0.85rem;
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.c-search-input {
   border: none;
   outline: none;
-  font-size: 0.975rem;
-  font-weight: 700;
-  color: var(--color-text-heading, #0f172a);
   background: transparent;
   width: 100%;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #0f172a;
   font-family: inherit;
 }
 
-.search-card-input::placeholder {
+.c-search-input::placeholder {
   color: #94a3b8;
   font-weight: 400;
 }
 
-/* Swap Button */
-.search-swap-btn {
-  background: #ffffff;
-  border: 1.5px solid #cbd5e1;
-  color: var(--gt-orange-600, #ea580c);
-  width: 38px;
-  height: 38px;
+/* Swap button */
+.c-search-swap-btn {
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.25s ease;
   flex-shrink: 0;
-  margin: 0 -19px;
-  z-index: 10;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
-  font-size: 1.1rem;
-  font-weight: 800;
+  font-size: 1rem;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition: all 200ms ease;
 }
 
-.search-swap-btn:hover {
-  background: var(--gt-orange-500, #ea580c);
-  color: #ffffff;
-  border-color: var(--gt-orange-500, #ea580c);
-  transform: rotate(180deg) scale(1.08);
-  box-shadow: 0 6px 14px rgba(234, 88, 12, 0.3);
+.c-search-swap-btn:hover {
+  border-color: #ea580c;
+  color: #ea580c;
+  transform: rotate(180deg);
 }
 
 /* Search Submit Button */
-.search-submit-btn {
-  background: linear-gradient(135deg, var(--gt-orange-500, #ea580c), #c2410c);
+.c-search-submit-btn {
+  background: #ea580c;
   color: #ffffff;
   border: none;
-  padding: 0.875rem 2.75rem;
-  font-size: 1rem;
-  font-weight: 800;
-  border-radius: 50px;
+  padding: 0 1.75rem;
+  height: 52px;
+  border-radius: 12px;
+  font-size: 0.925rem;
+  font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 6px 20px rgba(234, 88, 12, 0.35);
-  transition: all 0.2s ease;
-  display: inline-flex;
+  white-space: nowrap;
+  transition: all 160ms ease;
+  box-shadow: 0 3px 12px rgba(234, 88, 12, 0.28);
+  flex-shrink: 0;
+  display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
 }
 
-.search-submit-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(234, 88, 12, 0.45);
+.c-search-submit-btn:hover {
+  background: #c2410c;
+  transform: translateY(-1px);
 }
 
-/* Bus Results List */
-.bus-results-list {
+/* Autocomplete suggestion dropdown */
+.c-suggestions-dropdown {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+  z-index: 100;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.c-suggestion-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #1e293b;
+  border-bottom: 1px solid #f1f5f9;
+  transition: background 120ms ease;
+}
+
+.c-suggestion-item:hover {
+  background: #f8fafc;
+  color: #ea580c;
+}
+
+/* ── 4. "Today & tomorrow's journeys" Section ── */
+.c-section-hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.c-section-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.c-section-badge {
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 9999px;
+  border: 1px solid #e2e8f0;
+}
+
+/* ── 5. Journey Result Cards ── */
+.c-bus-card-list {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.bus-result-card {
+.c-bus-card {
   background: #ffffff;
-  border: 1px solid var(--color-border, #e5e7eb);
-  border-radius: 12px;
-  padding: 1.25rem;
+  border: 1px solid #f1f5f9;
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
   cursor: pointer;
-  transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 180ms ease;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
 }
 
-.bus-result-card:hover {
-  border-color: var(--gt-orange-400, #f39c12);
+.c-bus-card:hover {
+  border-color: #cbd5e1;
   transform: translateY(-2px);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
 }
 
-.bus-result-header {
+.c-bus-card__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.bus-number {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--color-text-heading, #111827);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.bus-capacity-badge {
-  font-size: 0.8rem;
-  background: #f3f4f6;
-  color: #4b5563;
-  padding: 3px 10px;
-  border-radius: 20px;
-  font-weight: 600;
-}
-
-.bus-stops-timeline {
-  display: flex;
+  margin-bottom: 0.85rem;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0.5rem;
-  margin-top: 0.75rem;
 }
 
-.bus-stop-tag {
-  background: var(--gt-navy-50, #e8eff6);
-  color: var(--gt-navy-700, #152238);
-  border: 1px solid var(--gt-navy-100, #c5d5e8);
-  border-radius: 20px;
-  padding: 4px 12px;
-  font-size: 0.8125rem;
-  font-weight: 500;
+.c-bus-card__number-wrap {
   display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.c-bus-card__icon {
+  font-size: 1.2rem;
+}
+
+.c-bus-card__number {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.c-bus-card__date {
+  font-size: 0.85rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+.c-bus-card__badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.c-bus-card__capacity {
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 8px;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
 }
 
-.bus-stop-arrow {
-  color: #9ca3af;
-  font-size: 0.75rem;
+/* Route stop sequence */
+.c-bus-card__route {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
-@media (max-width: 768px) {
-  .search-card {
+.c-route-pill {
+  background: #f0f4f9;
+  border: 1px solid #dbe6f5;
+  color: #1e3a8a;
+  border-radius: 10px;
+  padding: 5px 14px;
+  font-size: 0.825rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.c-route-arrow {
+  color: #94a3b8;
+  font-size: 0.8rem;
+}
+
+/* Card footer */
+.c-bus-card__footer {
+  border-top: 1px solid #f8fafc;
+  padding-top: 0.85rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.c-bus-card__fare {
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+
+.c-bus-card__fare-bold {
+  font-weight: 800;
+}
+
+.c-bus-card__fare-sub {
+  font-size: 0.78rem;
+  color: #94a3b8;
+  margin-left: 4px;
+}
+
+.c-bus-card__action-btn {
+  background: #fff5eb;
+  border: 1px solid #fed7aa;
+  color: #ea580c;
+  padding: 6px 16px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: all 160ms ease;
+  display: inline-flex;
+  align-items: center;
+}
+
+.c-bus-card__action-btn:hover {
+  background: #ea580c;
+  color: #ffffff;
+  border-color: #ea580c;
+}
+
+/* ── 6. Minimal Footer ── */
+.c-dash-footer {
+  text-align: center;
+  padding-top: 2rem;
+  margin-top: 3rem;
+  border-top: 1px solid #f1f5f9;
+  font-size: 0.825rem;
+  color: #94a3b8;
+}
+
+/* ── Responsive rules ── */
+@media (max-width: 960px) {
+  .c-search-form {
+    flex-wrap: wrap;
+  }
+  .c-search-box {
+    flex: 1 1 calc(50% - 1rem);
+  }
+  .c-search-swap-btn {
+    display: none;
+  }
+  .c-search-submit-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .c-search-box {
+    flex: 1 1 100%;
+  }
+  .c-hero-banner {
+    height: 240px;
+  }
+  .c-hero-banner__title {
+    font-size: 1.75rem;
+  }
+  .c-tracker-banner {
     flex-direction: column;
-    padding: 0.5rem 0;
-  }
-
-  .search-card-section {
-    width: 100%;
-    border-right: none !important;
-    border-bottom: 1px solid var(--color-border, #e5e7eb);
-    padding: 1rem;
-  }
-
-  .search-card-section:last-child {
-    border-bottom: none;
-  }
-
-  .search-swap-btn {
-    margin: -18px 0;
-  }
-
-  .search-submit-btn {
-    width: 100%;
+    align-items: flex-start;
   }
 }

@@ -1,4 +1,274 @@
-/*
- * OperatorHeader styles are now in src/index.css (hdr__ BEM classes).
- * This file is kept as the import anchor referenced in OperatorHeader.jsx.
- */
+/* ============================================================
+   Operator Header — Refined Luxury Editorial Styling
+   Matches the warm cream / terracotta design mockup
+   ============================================================ */
+
+.op-hdr {
+  background: #ffffff;
+  color: #1f2937;
+  border-bottom: 1px solid #f0e4d8;
+  box-shadow: 0 1px 6px rgba(44, 34, 30, 0.04);
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  width: 100%;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+}
+
+.op-hdr__bar {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0 1.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  gap: 1rem;
+}
+
+/* ── Brand / Left ── */
+.op-hdr__brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.op-hdr__brand {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.op-hdr__logo-box {
+  width: 36px;
+  height: 36px;
+  background: #8e3916;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 1.15rem;
+  box-shadow: 0 2px 6px rgba(142, 57, 22, 0.25);
+}
+
+.op-hdr__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.op-hdr__brand-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #8e3916;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.op-hdr__brand-sub {
+  font-size: 0.6rem;
+  font-weight: 800;
+  color: #8c7e75;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 1px;
+}
+
+.op-hdr__verified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fcefe7;
+  border: 1px solid #f2d5c4;
+  color: #9e441b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2.5px 8px;
+  border-radius: 9999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* ── Desktop Navigation ── */
+.op-hdr__nav {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  justify-content: center;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.op-hdr__link {
+  color: #4b433d;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0.42rem 0.65rem;
+  border-radius: 6px;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: all 160ms ease;
+}
+
+.op-hdr__link:hover {
+  color: #8e3916;
+  background: #fbf5ee;
+}
+
+.op-hdr__link--active {
+  background: #9e441b !important;
+  color: #ffffff !important;
+  font-weight: 700;
+  border-radius: 6px;
+  box-shadow: 0 2px 6px rgba(158, 68, 27, 0.25);
+}
+
+/* ── Right Actions ── */
+.op-hdr__actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.op-hdr__avatar-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #8e3916;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 700;
+  text-decoration: none;
+  border: 2px solid #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+  transition: transform 150ms ease;
+}
+
+.op-hdr__avatar-btn:hover {
+  transform: scale(1.06);
+}
+
+.op-hdr__logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  color: #4b433d;
+  border: none;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: all 160ms ease;
+}
+
+.op-hdr__logout-btn:hover {
+  background: #fdf2f2;
+  color: #dc2626;
+}
+
+/* ── Hamburger toggle for mobile ── */
+.op-hdr__burger {
+  display: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 6px;
+}
+
+.op-hdr__burger-icon {
+  display: block;
+  width: 20px;
+  height: 2px;
+  background: #4b433d;
+  position: relative;
+  transition: background 200ms ease;
+}
+
+.op-hdr__burger-icon::before,
+.op-hdr__burger-icon::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 20px;
+  height: 2px;
+  background: #4b433d;
+  transition: transform 200ms ease, top 200ms ease;
+}
+
+.op-hdr__burger-icon::before { top: -6px; }
+.op-hdr__burger-icon::after  { top:  6px; }
+
+.op-hdr__burger-icon--open {
+  background: transparent;
+}
+.op-hdr__burger-icon--open::before {
+  top: 0;
+  transform: rotate(45deg);
+}
+.op-hdr__burger-icon--open::after {
+  top: 0;
+  transform: rotate(-45deg);
+}
+
+/* ── Mobile Drawer ── */
+.op-hdr__drawer {
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border-top: 1px solid #f0e4d8;
+  padding: 0.75rem 1.25rem 1.25rem;
+  gap: 0.35rem;
+  box-shadow: 0 8px 18px rgba(0,0,0,0.06);
+}
+
+.op-hdr__drawer-link {
+  color: #4b433d;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0.6rem 0.85rem;
+  border-radius: 6px;
+  text-decoration: none;
+}
+
+.op-hdr__drawer-link--active {
+  background: #9e441b;
+  color: #ffffff !important;
+}
+
+.op-hdr__drawer-divider {
+  height: 1px;
+  background: #f0e4d8;
+  margin: 0.5rem 0;
+}
+
+.op-hdr__drawer-logout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fdf2f2;
+  color: #dc2626;
+  border: 1px solid #fecaca;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── Responsive breakpoints ── */
+@media (max-width: 1080px) {
+  .op-hdr__nav { display: none; }
+  .op-hdr__logout-btn { display: none; }
+  .op-hdr__burger { display: flex; align-items: center; justify-content: center; }
+}

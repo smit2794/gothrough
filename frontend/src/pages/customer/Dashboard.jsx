@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../api/axios';
 import CustomerHeader from './CustomerHeader';
+import heroImg from '../../assets/customer_hero_highway.jpg';
 import './SearchBuses.css';
 
 export default function CustomerDashboard() {
@@ -86,7 +87,7 @@ export default function CustomerDashboard() {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Live Debounced Search Effect (Phase 8)
+  // Live Debounced Search Effect
   const isInitialMount = useRef(true);
   useEffect(() => {
     if (isInitialMount.current) {
@@ -162,91 +163,63 @@ export default function CustomerDashboard() {
   };
 
   return (
-    <div>
+    <div className="c-dash-wrap">
       <CustomerHeader />
 
-      <div className="search-buses-container">
-        {/* Track My Parcel Quick Banner */}
-        <div
-          style={{
-            background: 'linear-gradient(135deg, #1e293b, #0f172a)',
-            color: '#ffffff',
-            padding: '1rem 1.5rem',
-            borderRadius: '14px',
-            marginBottom: '1.5rem',
-            display: 'flex',
-            justify: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '0.75rem',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.06)',
-          }}
-        >
-          <div>
-            <div style={{ fontWeight: 800, fontSize: '1.05rem', color: '#f8fafc' }}>
-              📦 Have active parcel bookings?
-            </div>
-            <div style={{ fontSize: '0.875rem', color: '#cbd5e1', marginTop: '2px' }}>
-              Track live pickup timers, arrival updates, and OTPs on your bookings page.
+      <main className="c-dash-inner">
+        {/* ── 1. Active Parcel Bookings Quick Banner ── */}
+        <div className="c-tracker-banner">
+          <div className="c-tracker-banner__left">
+            <span className="c-tracker-banner__icon">📦</span>
+            <div>
+              <h2 className="c-tracker-banner__title">Have active parcel bookings?</h2>
+              <p className="c-tracker-banner__sub">
+                Track live pickup timers, arrival updates, and OTPs on your bookings page.
+              </p>
             </div>
           </div>
-          <Link
-            to="/customer/my-bookings"
-            style={{
-              padding: '8px 16px',
-              background: '#ea580c',
-              color: '#ffffff',
-              borderRadius: '8px',
-              fontWeight: 700,
-              textDecoration: 'none',
-              fontSize: '0.875rem',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            Track My Bookings →
+          <Link to="/customer/my-bookings" className="c-tracker-banner__btn">
+            Track My Bookings -&gt;
           </Link>
         </div>
 
-        <h1 className="search-buses-title">Welcome, {user?.name || 'Customer'}! 👋</h1>
-        <p className="search-buses-subtitle">Search bus routes and book parcel delivery instantly across cities</p>
+        {/* ── 2. Panoramic Scenic Hero Banner ── */}
+        <div className="c-hero-banner">
+          <img src={heroImg} alt="Express Highway Network" className="c-hero-banner__img" />
+          <div className="c-hero-banner__overlay">
+            <span className="c-hero-banner__chip">Express Highway Network</span>
+            <h1 className="c-hero-banner__title">Welcome, {user?.name || 'cus'}! 👋</h1>
+            <p className="c-hero-banner__sub">
+              Search bus routes and book parcel delivery instantly across cities
+            </p>
+          </div>
+        </div>
 
-        <form onSubmit={handleSearch} className="search-card-form" ref={searchBoxRef}>
-          <div className="search-card" style={{ position: 'relative' }}>
-            {/* From Section */}
-            <div className="search-card-section" style={{ position: 'relative' }}>
-              <label className="search-card-label" htmlFor="from-input">From</label>
-              <input
-                id="from-input"
-                type="text"
-                className="search-card-input"
-                placeholder="Enter pickup city/stop"
-                value={fromLocation}
-                onChange={(e) => {
-                  setFromLocation(e.target.value);
-                  setShowFromSuggestions(true);
-                }}
-                onFocus={() => setShowFromSuggestions(true)}
-                autoComplete="off"
-              />
+        {/* ── 3. Redesigned Floating Search Card ── */}
+        <div className="c-search-card-wrap">
+          <form onSubmit={handleSearch} className="c-search-form" ref={searchBoxRef}>
+            {/* FROM Field */}
+            <div className="c-search-box">
+              <span className="c-search-label">FROM</span>
+              <div className="c-search-input-row">
+                <span className="c-search-icon">📍</span>
+                <input
+                  type="text"
+                  className="c-search-input"
+                  placeholder="Enter pickup city/stop"
+                  value={fromLocation}
+                  onChange={(e) => {
+                    setFromLocation(e.target.value);
+                    setShowFromSuggestions(true);
+                  }}
+                  onFocus={() => setShowFromSuggestions(true)}
+                  autoComplete="off"
+                />
+              </div>
 
               {/* From Autocomplete Dropdown */}
               {showFromSuggestions && fromSuggestions.length > 0 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                    boxShadow: '0 6px 16px rgba(0,0,0,0.12)',
-                    zIndex: 100,
-                    maxHeight: '180px',
-                    overflowY: 'auto',
-                    marginTop: '4px',
-                  }}
-                >
+                <div className="c-suggestions-dropdown">
                   {fromSuggestions.map((place) => (
                     <div
                       key={place}
@@ -254,13 +227,7 @@ export default function CustomerDashboard() {
                         setFromLocation(place);
                         setShowFromSuggestions(false);
                       }}
-                      style={{
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        fontSize: '0.875rem',
-                        color: '#1e293b',
-                        borderBottom: '1px solid #f1f5f9',
-                      }}
+                      className="c-suggestion-item"
                       onMouseDown={(e) => e.preventDefault()}
                     >
                       📍 {place}
@@ -273,48 +240,35 @@ export default function CustomerDashboard() {
             {/* Swap Button */}
             <button
               type="button"
-              className="search-swap-btn"
+              className="c-search-swap-btn"
               onClick={handleSwap}
               title="Swap From and To locations"
             >
               ⇄
             </button>
 
-            {/* To Section */}
-            <div className="search-card-section" style={{ position: 'relative' }}>
-              <label className="search-card-label" htmlFor="to-input">To</label>
-              <input
-                id="to-input"
-                type="text"
-                className="search-card-input"
-                placeholder="Enter destination city/stop"
-                value={toLocation}
-                onChange={(e) => {
-                  setToLocation(e.target.value);
-                  setShowToSuggestions(true);
-                }}
-                onFocus={() => setShowToSuggestions(true)}
-                autoComplete="off"
-              />
+            {/* TO Field */}
+            <div className="c-search-box">
+              <span className="c-search-label">TO</span>
+              <div className="c-search-input-row">
+                <span className="c-search-icon">📍</span>
+                <input
+                  type="text"
+                  className="c-search-input"
+                  placeholder="Enter destination city/stop"
+                  value={toLocation}
+                  onChange={(e) => {
+                    setToLocation(e.target.value);
+                    setShowToSuggestions(true);
+                  }}
+                  onFocus={() => setShowToSuggestions(true)}
+                  autoComplete="off"
+                />
+              </div>
 
               {/* To Autocomplete Dropdown */}
               {showToSuggestions && toSuggestions.length > 0 && (
-                <div
-                  style={{
-                    position: 'absolute',
-                    top: '100%',
-                    left: 0,
-                    right: 0,
-                    background: '#ffffff',
-                    border: '1px solid #cbd5e1',
-                    borderRadius: '8px',
-                    boxShadow: '0 6px 16px rgba(0,0,0,0.12)',
-                    zIndex: 100,
-                    maxHeight: '180px',
-                    overflowY: 'auto',
-                    marginTop: '4px',
-                  }}
-                >
+                <div className="c-suggestions-dropdown">
                   {toSuggestions.map((place) => (
                     <div
                       key={place}
@@ -322,13 +276,7 @@ export default function CustomerDashboard() {
                         setToLocation(place);
                         setShowToSuggestions(false);
                       }}
-                      style={{
-                        padding: '8px 12px',
-                        cursor: 'pointer',
-                        fontSize: '0.875rem',
-                        color: '#1e293b',
-                        borderBottom: '1px solid #f1f5f9',
-                      }}
+                      className="c-suggestion-item"
                       onMouseDown={(e) => e.preventDefault()}
                     >
                       🏁 {place}
@@ -338,48 +286,77 @@ export default function CustomerDashboard() {
               )}
             </div>
 
-            {/* Date Section */}
-            <div className="search-card-section">
-              <label className="search-card-label" htmlFor="date-input">Date of Journey</label>
-              <input
-                id="date-input"
-                type="date"
-                className="search-card-input"
-                value={journeyDate}
-                onChange={(e) => setJourneyDate(e.target.value)}
-              />
+            {/* DATE OF JOURNEY Field */}
+            <div className="c-search-box c-search-box--date">
+              <span className="c-search-label">DATE OF JOURNEY</span>
+              <div className="c-search-input-row">
+                <span className="c-search-icon">📅</span>
+                <input
+                  type="date"
+                  className="c-search-input"
+                  value={journeyDate}
+                  onChange={(e) => setJourneyDate(e.target.value)}
+                />
+              </div>
             </div>
-          </div>
 
-          <button type="submit" className="search-submit-btn">
-            Search Buses
-          </button>
-        </form>
+            {/* Submit Button */}
+            <button type="submit" className="c-search-submit-btn">
+              Search Buses
+            </button>
+          </form>
+        </div>
 
-        {loading && <p style={{ textAlign: 'center', marginTop: '25px', fontWeight: 600 }}>Loading buses...</p>}
-        {error && <p style={{ textAlign: 'center', color: '#dc2626', marginTop: '25px', fontWeight: 600 }}>{error}</p>}
+        {/* ── 4. Journeys List / Search Results ── */}
+        {loading && (
+          <p style={{ textAlign: 'center', margin: '30px 0', fontWeight: 600, color: '#64748b' }}>
+            Loading available buses...
+          </p>
+        )}
+
+        {error && (
+          <p style={{ textAlign: 'center', color: '#dc2626', margin: '30px 0', fontWeight: 600 }}>
+            {error}
+          </p>
+        )}
 
         {!loading && !error && (
           <>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, margin: '1.5rem 0 1rem', color: '#111827' }}>
-              {hasSearched ? "Search Results" : "Today & tomorrow's journeys"}
-            </h2>
+            <div className="c-section-hdr">
+              <h2 className="c-section-title">
+                {hasSearched ? 'Search Results' : "Today & tomorrow's journeys"}
+              </h2>
+              <span className="c-section-badge">
+                {buses.length} {buses.length === 1 ? 'Available Route' : 'Available Routes'}
+              </span>
+            </div>
 
             {buses.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '3rem 1rem', background: '#fff', borderRadius: '14px', border: '1px solid #e5e7eb', boxShadow: '0 2px 8px rgba(0,0,0,0.03)' }}>
+              <div
+                style={{
+                  textAlign: 'center',
+                  padding: '3rem 1.5rem',
+                  background: '#ffffff',
+                  borderRadius: '16px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
+                }}
+              >
                 <div style={{ fontSize: '2.5rem', marginBottom: '0.5rem' }}>🚌🔍</div>
-                <p style={{ fontSize: '1.05rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem' }}>
-                  {hasSearched ? "No scheduled buses found for your search" : "No journeys scheduled for today or tomorrow yet"}
-                </p>
-                <p style={{ color: '#64748b', fontSize: '0.9rem', maxWidth: '460px', margin: '0 auto' }}>
+                <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#0f172a', marginBottom: '0.4rem' }}>
                   {hasSearched
-                    ? "No upcoming buses matched your pickup/destination or date. Try searching for a different city or clearing your filters."
-                    : "Use the search bar above to look for scheduled buses on future dates or places."}
+                    ? 'No scheduled buses found for your search'
+                    : 'No journeys scheduled for today or tomorrow yet'}
+                </h3>
+                <p style={{ color: '#64748b', fontSize: '0.875rem', maxWidth: '460px', margin: '0 auto' }}>
+                  {hasSearched
+                    ? 'No upcoming buses matched your pickup/destination or date. Try clearing your filters or selecting a different date.'
+                    : 'Use the search bar above to look for scheduled buses on future dates or places.'}
                 </p>
               </div>
             )}
 
-            <div className="bus-results-list">
+            <div className="c-bus-card-list">
               {buses.map((bus) => {
                 const formattedDate = bus.journeyDate
                   ? new Date(bus.journeyDate).toLocaleDateString(undefined, {
@@ -394,55 +371,82 @@ export default function CustomerDashboard() {
                 return (
                   <div
                     key={bus._id}
-                    className="bus-result-card"
+                    className="c-bus-card"
                     onClick={() => navigate(`/customer/bus/${bus._id}`)}
                   >
-                    <div className="bus-result-header">
-                      <span className="bus-number">
-                        🚌 {bus.busNumber} {formattedDate && <span style={{ fontSize: '0.85rem', color: '#6b7280', fontWeight: 500 }}>({formattedDate})</span>}
-                      </span>
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                    {/* Top line: Bus Number + Capacity badge */}
+                    <div className="c-bus-card__top">
+                      <div className="c-bus-card__number-wrap">
+                        <span className="c-bus-card__icon">🚌</span>
+                        <span className="c-bus-card__number">{bus.busNumber}</span>
+                        {formattedDate && (
+                          <span className="c-bus-card__date">({formattedDate})</span>
+                        )}
+                      </div>
+
+                      <div className="c-bus-card__badges">
                         {bus.status === 'in_progress' && (
-                          <span style={{ background: '#dbeafe', color: '#1e40af', border: '1px solid #93c5fd', fontSize: '0.75rem', fontWeight: 800, padding: '3px 10px', borderRadius: '12px' }}>
+                          <span
+                            style={{
+                              background: '#dbeafe',
+                              color: '#1e40af',
+                              border: '1px solid #93c5fd',
+                              fontSize: '0.75rem',
+                              fontWeight: 800,
+                              padding: '3px 10px',
+                              borderRadius: '12px',
+                            }}
+                          >
                             🚌 En Route
                           </span>
                         )}
                         {bus.isFull && (
-                          <span style={{ background: '#fee2e2', color: '#dc2626', fontSize: '0.75rem', fontWeight: 800, padding: '3px 10px', borderRadius: '12px' }}>
+                          <span
+                            style={{
+                              background: '#fee2e2',
+                              color: '#dc2626',
+                              fontSize: '0.75rem',
+                              fontWeight: 800,
+                              padding: '3px 10px',
+                              borderRadius: '12px',
+                            }}
+                          >
                             FULL
                           </span>
                         )}
-                        <span className="bus-capacity-badge">Capacity: {bus.parcelCapacityKg} kg</span>
+                        <span className="c-bus-card__capacity">
+                          ⚖️ Capacity: {bus.parcelCapacityKg} kg
+                        </span>
                       </div>
                     </div>
 
-                    <div className="bus-stops-timeline">
+                    {/* Middle: Route Stop Sequence Pills */}
+                    <div className="c-bus-card__route">
                       {bus.stops?.map((stop, idx) => (
-                        <span key={stop._id || idx} style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                          <span className="bus-stop-tag">
+                        <span
+                          key={stop._id || idx}
+                          style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                        >
+                          <span className="c-route-pill">
                             {stop.placeName} ({stop.time})
                           </span>
-                          {idx < bus.stops.length - 1 && <span className="bus-stop-arrow">→</span>}
+                          {idx < bus.stops.length - 1 && (
+                            <span className="c-route-arrow">→</span>
+                          )}
                         </span>
                       ))}
                     </div>
 
-                    {/* Fare Estimate Preview Badge (Phase 6) */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        marginTop: '12px',
-                        paddingTop: '10px',
-                        borderTop: '1px solid #f1f5f9',
-                      }}
-                    >
-                      <div style={{ fontSize: '0.85rem', color: '#334155' }}>
-                        💳 <strong>Fares from ₹{minFare}</strong> <span style={{ fontSize: '0.75rem', color: '#94a3b8' }}>(final fare depends on selected stops)</span>
+                    {/* Bottom: Fare Preview + Book Parcel CTA */}
+                    <div className="c-bus-card__footer">
+                      <div className="c-bus-card__fare">
+                        💳 <span className="c-bus-card__fare-bold">Fares from ₹{minFare}</span>
+                        <span className="c-bus-card__fare-sub">
+                          (final fare depends on selected stops)
+                        </span>
                       </div>
-                      <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#ea580c' }}>
-                        Book Parcel →
+                      <span className="c-bus-card__action-btn">
+                        Book Parcel -&gt;
                       </span>
                     </div>
                   </div>
@@ -451,7 +455,12 @@ export default function CustomerDashboard() {
             </div>
           </>
         )}
-      </div>
+
+        {/* ── 5. Minimal Page Footer ── */}
+        <footer className="c-dash-footer">
+          © 2026 Intercity Bus & Parcel Logistics. All rights reserved.
+        </footer>
+      </main>
     </div>
   );
 }

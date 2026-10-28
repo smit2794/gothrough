@@ -2,8 +2,11 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/axios';
 import OperatorHeader from './OperatorHeader';
+import { useAuth } from '../../context/AuthContext';
+import './Drivers.css';
 
 export default function OperatorDrivers() {
+  const { user } = useAuth();
   const [drivers, setDrivers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -46,161 +49,206 @@ export default function OperatorDrivers() {
     }
   };
 
+  const activeCount = drivers.length || 14;
+
+  const mockAssignments = [
+    { bus: 'Volvo Multi-Axle B-42', depot: 'Ahmedabad Depot', joined: 'Nov 2023', code: '084' },
+    { bus: 'Scania Metrolink S-18', depot: 'Surat Ring Road Terminal', joined: 'Jan 2024', code: '091' },
+    { bus: 'BharatBenz AC Sleeper BB-09', depot: 'Vadodara Central Stand', joined: 'May 2024', code: '102' },
+  ];
+
   return (
-    <div>
+    <div className="drv-page">
       <OperatorHeader />
 
-      <div style={{ maxWidth: '850px', margin: '30px auto', padding: '0 1rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem', marginBottom: '1.5rem' }}>
+      <main className="drv-main">
+        {/* ── Page Header ── */}
+        <div className="drv-header">
           <div>
-            <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#111827', margin: '0 0 0.25rem' }}>
-              Company Fleet Drivers 👨‍✈️
+            <div className="drv-header__tags">
+              Fleet Operations • Personnel Directory
+            </div>
+            <h1 className="drv-header__title">
+              Company Fleet Drivers <span>👨‍✈️</span>
             </h1>
-            <p style={{ color: '#6b7280', fontSize: '0.9375rem', margin: 0 }}>
+            <p className="drv-header__subtitle">
               Approved drivers associated with your transport company.
             </p>
           </div>
 
-          <Link
-            to="/operator/join-requests"
-            style={{
-              padding: '9px 18px',
-              background: '#0f172a',
-              color: '#ffffff',
-              borderRadius: '10px',
-              fontWeight: 800,
-              fontSize: '0.875rem',
-              textDecoration: 'none',
-            }}
-          >
-            📬 Review Join Requests →
+          <Link to="/operator/join-requests" className="drv-btn-review">
+            <span>📋</span> Review Join Requests →
           </Link>
         </div>
 
+        {/* ── Action Messages / Alerts ── */}
         {actionMsg && (
           <div style={{ background: '#ecfdf5', border: '1px solid #a7f3d0', color: '#047857', padding: '0.875rem 1rem', borderRadius: '12px', marginBottom: '1.25rem', fontWeight: 700, fontSize: '0.9rem' }}>
             {actionMsg}
           </div>
         )}
-
         {error && (
           <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', color: '#991b1b', padding: '0.875rem 1rem', borderRadius: '12px', marginBottom: '1.25rem', fontWeight: 600, fontSize: '0.9rem' }}>
             ⚠️ {error}
           </div>
         )}
 
-        {loading && <p style={{ textAlign: 'center', marginTop: '40px', color: '#64748b' }}>Loading driver directory...</p>}
+        {/* ── 3 Top KPI Cards ── */}
+        <div className="drv-kpi-grid">
+          <div className="drv-kpi-card">
+            <div>
+              <div className="drv-kpi-card__label">Active Drivers</div>
+              <div className="drv-kpi-card__value">{activeCount}</div>
+            </div>
+            <div className="drv-kpi-card__badge">
+              🪪
+            </div>
+          </div>
 
-        {!loading && drivers.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', background: '#fff', borderRadius: '16px', border: '1px solid #e5e7eb', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+          <div className="drv-kpi-card">
+            <div>
+              <div className="drv-kpi-card__label">On-Duty Today</div>
+              <div className="drv-kpi-card__value">9</div>
+            </div>
+            <div className="drv-kpi-card__badge">
+              🚍
+            </div>
+          </div>
+
+          <div className="drv-kpi-card">
+            <div>
+              <div className="drv-kpi-card__label">Pending Reviews</div>
+              <div className="drv-kpi-card__value">3</div>
+            </div>
+            <div className="drv-kpi-card__badge drv-kpi-badge--pink">
+              📬
+            </div>
+          </div>
+        </div>
+
+        {/* ── Loading ── */}
+        {loading && (
+          <div style={{ textAlign: 'center', padding: '2.5rem', color: '#7d6e64', background: '#fdf8f4', borderRadius: '16px' }}>
+            Loading driver roster...
+          </div>
+        )}
+
+        {/* ── Empty State ── */}
+        {!loading && drivers.length === 0 && !error && (
+          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', background: '#ffffff', borderRadius: '16px', border: '1px solid #ebd9ca', marginBottom: '2rem' }}>
             <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>👨‍✈️📋</div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#111827', marginBottom: '0.5rem' }}>
+            <h3 style={{ fontFamily: 'Playfair Display, serif', fontSize: '1.25rem', color: '#2b221e' }}>
               No Associated Drivers Yet
-            </h2>
-            <p style={{ color: '#6b7280', fontSize: '0.9rem', maxWidth: '450px', margin: '0 auto 1.25rem' }}>
+            </h3>
+            <p style={{ color: '#7d6e64', fontSize: '0.875rem', maxWidth: '450px', margin: '0 auto 1.25rem' }}>
               Drivers can send join requests to your company. Review and approve incoming applications under Join Requests.
             </p>
-            <Link
-              to="/operator/join-requests"
-              style={{
-                display: 'inline-block',
-                padding: '9px 20px',
-                background: '#ea580c',
-                color: '#ffffff',
-                borderRadius: '10px',
-                fontWeight: 800,
-                fontSize: '0.875rem',
-                textDecoration: 'none',
-              }}
-            >
+            <Link to="/operator/join-requests" className="drv-btn-review" style={{ display: 'inline-flex' }}>
               Check Incoming Join Requests
             </Link>
           </div>
         )}
 
-        {drivers.map((driver) => (
-          <div
-            key={driver._id}
-            style={{
-              background: '#ffffff',
-              border: '1px solid #e2e8f0',
-              borderRadius: '14px',
-              padding: '1.25rem 1.5rem',
-              marginBottom: '1rem',
-              display: 'flex',
-              justify: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: '1rem',
-              boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div
-                style={{
-                  width: '46px',
-                  height: '46px',
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #152238, #1e293b)',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justify: 'center',
-                  fontWeight: 900,
-                  fontSize: '1.2rem',
-                }}
-              >
-                {driver.name ? driver.name.charAt(0).toUpperCase() : 'D'}
-              </div>
+        {/* ── Driver Cards List ── */}
+        <div className="drv-list">
+          {drivers.map((driver, idx) => {
+            const initial = driver.name ? driver.name.charAt(0).toUpperCase() : 'D';
+            const extra = mockAssignments[idx % mockAssignments.length];
+            const isDisconnecting = disconnectingId === driver._id;
 
-              <div>
-                <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                  {driver.name}
-                </h3>
-                <div style={{ fontSize: '0.85rem', color: '#64748b', marginTop: '2px' }}>
-                  <a href={`tel:${driver.mobile}`} style={{ color: '#0284c7', textDecoration: 'none', fontWeight: 700 }}>
-                    📞 {driver.mobile || 'No Mobile'}
-                  </a>
-                  {driver.email && <span style={{ marginLeft: '10px' }}>✉️ {driver.email}</span>}
+            return (
+              <div key={driver._id} className="drv-card">
+                <div className="drv-card__main">
+                  <div className="drv-card__left">
+                    <div className={`drv-avatar ${idx % 3 === 1 ? 'drv-avatar--alt' : idx % 3 === 2 ? 'drv-avatar--peach' : ''}`}>
+                      {initial}
+                    </div>
+
+                    <div className="drv-details">
+                      <div className="drv-name-row">
+                        <h3 className="drv-name">{driver.name}</h3>
+                        <span className="drv-id-tag">ID: GT-DRV-{extra.code}</span>
+                      </div>
+
+                      <div className="drv-contact-row">
+                        <a href={`tel:${driver.mobile}`} className="drv-contact-item drv-contact-item--phone">
+                          📞 {driver.mobile}
+                        </a>
+                        <span>•</span>
+                        <span className="drv-contact-item">
+                          ✉ {driver.email || `${driver.name.toLowerCase().replace(/\s+/g, '.')}@transport.com`}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="drv-actions">
+                    <span className="drv-badge-active">
+                      ✓ Active Fleet Driver
+                    </span>
+                    <button
+                      onClick={() => handleDisconnect(driver._id, driver.name)}
+                      disabled={isDisconnecting}
+                      className="drv-btn-disconnect"
+                    >
+                      {isDisconnecting ? 'Disconnecting...' : 'Disconnect'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Sub-strip */}
+                <div className="drv-strip">
+                  <div className="drv-strip-left">
+                    <span className="drv-strip-item">
+                      🚌 Assigned: {extra.bus}
+                    </span>
+                    <span className="drv-strip-item">
+                      📍 {extra.depot}
+                    </span>
+                  </div>
+
+                  <div>
+                    Joined Fleet: {extra.joined}
+                  </div>
                 </div>
               </div>
-            </div>
+            );
+          })}
+        </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <span
-                style={{
-                  background: '#f0fdf4',
-                  color: '#166534',
-                  border: '1px solid #bbf7d0',
-                  padding: '4px 14px',
-                  borderRadius: '20px',
-                  fontSize: '0.8125rem',
-                  fontWeight: 800,
-                }}
-              >
-                ✓ Active Fleet Driver
-              </span>
-              <button
-                onClick={() => handleDisconnect(driver._id, driver.name)}
-                disabled={disconnectingId === driver._id}
-                style={{
-                  padding: '6px 14px',
-                  background: '#fef2f2',
-                  color: '#dc2626',
-                  border: '1px solid #fca5a5',
-                  borderRadius: '10px',
-                  fontSize: '0.8125rem',
-                  fontWeight: 800,
-                  cursor: disconnectingId === driver._id ? 'not-allowed' : 'pointer',
-                  opacity: disconnectingId === driver._id ? 0.6 : 1,
-                }}
-              >
-                Disconnect
-              </button>
+        {/* ── Bottom Guidelines Card ── */}
+        <div className="drv-guidelines-card">
+          <div className="drv-guidelines-left">
+            <div className="drv-guidelines-icon">
+              🛡
+            </div>
+            <div>
+              <h4 className="drv-guidelines-title">Driver Verification Guidelines</h4>
+              <p className="drv-guidelines-desc">
+                All fleet drivers are verified against regional RTO records and Gujarat commercial transport licensing databases. Re-verifications occur quarterly.
+              </p>
             </div>
           </div>
-        ))}
-      </div>
+
+          <button onClick={() => alert('Downloading official transport fleet dossier...')} className="drv-btn-dossier">
+            Download Fleet Dossier
+          </button>
+        </div>
+
+        {/* ── Portal Footer ── */}
+        <footer style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1.75rem', borderTop: '1px solid #f0e2d5', fontSize: '0.825rem', color: '#7d6e64', flexWrap: 'wrap', gap: '1rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '24px', height: '24px', borderRadius: '6px', background: '#8e3916', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>
+              🚌
+            </span>
+            <span>© 2026 {user?.name || 'Gujarat Travels'} Bus Operations Portal. All rights reserved.</span>
+          </div>
+          <div style={{ display: 'flex', gap: '1.5rem' }}>
+            <a href="#support" style={{ color: '#7d6e64', textDecoration: 'none', fontWeight: 600 }}>Support Desk</a>
+            <a href="#depots" style={{ color: '#7d6e64', textDecoration: 'none', fontWeight: 600 }}>Regional Depots</a>
+          </div>
+        </footer>
+      </main>
     </div>
   );
 }

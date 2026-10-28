@@ -1,0 +1,372 @@
+/* ============================================================
+   Drivers.css — Operator "Company Fleet Drivers" Page
+   Editorial luxury redesign matching reference mockup
+   ============================================================ */
+
+.drv-page {
+  min-height: calc(100vh - 68px);
+  background: #fcf8f5;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  color: #2c221e;
+  padding-bottom: 3.5rem;
+}
+
+.drv-main {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem;
+}
+
+/* ── Page Header ── */
+.drv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.drv-header__tags {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #b45309;
+  letter-spacing: 0.06em;
+  margin-bottom: 4px;
+}
+
+.drv-header__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.drv-header__subtitle {
+  font-size: 0.9rem;
+  color: #7d6e64;
+  margin: 0;
+}
+
+.drv-btn-review {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #2b221e;
+  color: #ffffff;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  text-decoration: none;
+  transition: all 160ms ease;
+  white-space: nowrap;
+}
+
+.drv-btn-review:hover {
+  background: #443731;
+}
+
+/* ── 3 Top KPI Cards ── */
+.drv-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.25rem;
+  margin-bottom: 2rem;
+}
+
+.drv-kpi-card {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+}
+
+.drv-kpi-card__label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #7d6e64;
+  margin-bottom: 4px;
+}
+
+.drv-kpi-card__value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #a04e18;
+  line-height: 1.15;
+}
+
+.drv-kpi-card__badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+
+.drv-kpi-badge--pink {
+  background: #fde8e8;
+  color: #991b1b;
+}
+
+/* ── Driver Cards List ── */
+.drv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.15rem;
+  margin-bottom: 2rem;
+}
+
+.drv-card {
+  background: #ffffff;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.35rem 1.5rem;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+  transition: box-shadow 160ms ease;
+}
+
+.drv-card:hover {
+  box-shadow: 0 4px 14px rgba(44, 34, 30, 0.06);
+}
+
+.drv-card__main {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.drv-card__left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.drv-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #2b221e;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.drv-avatar--alt {
+  background: #f7ede4;
+  color: #5c5047;
+}
+
+.drv-avatar--peach {
+  background: #fcefe7;
+  color: #a04e18;
+}
+
+.drv-details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drv-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drv-name {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0;
+}
+
+.drv-id-tag {
+  background: #eee4db;
+  color: #5c5047;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+
+.drv-contact-row {
+  font-size: 0.825rem;
+  color: #7d6e64;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.drv-contact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #7d6e64;
+  text-decoration: none;
+}
+
+.drv-contact-item--phone {
+  color: #a04e18;
+  font-weight: 700;
+}
+
+.drv-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drv-badge-active {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fcefe7;
+  border: 1px solid #ebd9ca;
+  color: #a04e18;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  font-size: 0.775rem;
+  font-weight: 700;
+}
+
+.drv-btn-disconnect {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  padding: 5px 14px;
+  border-radius: 9999px;
+  font-size: 0.775rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.drv-btn-disconnect:hover {
+  background: #fee2e2;
+}
+
+/* ── Driver Sub-Strip ── */
+.drv-strip {
+  border-top: 1px solid #f4e8dc;
+  padding-top: 0.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+  color: #7d6e64;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.drv-strip-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.drv-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ── Bottom Guidelines Card ── */
+.drv-guidelines-card {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.25rem 1.75rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 2rem;
+}
+
+.drv-guidelines-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+}
+
+.drv-guidelines-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #8e3916;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.drv-guidelines-title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0 0 2px;
+}
+
+.drv-guidelines-desc {
+  font-size: 0.825rem;
+  color: #7d6e64;
+  margin: 0;
+  line-height: 1.45;
+}
+
+.drv-btn-dossier {
+  background: #f7ede4;
+  border: 1px solid #ebd9ca;
+  color: #5a3d28;
+  padding: 9px 18px;
+  border-radius: 8px;
+  font-size: 0.825rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 150ms ease;
+}
+
+.drv-btn-dossier:hover {
+  background: #ebd9ca;
+}
+
+@media (max-width: 1024px) {
+  .drv-kpi-grid {
+    grid-template-columns: 1fr;
+  }
+}

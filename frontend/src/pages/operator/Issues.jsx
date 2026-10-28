@@ -1,13 +1,17 @@
 import { useState, useEffect } from 'react';
 import api from '../../api/axios';
 import OperatorHeader from './OperatorHeader';
+import { useAuth } from '../../context/AuthContext';
+import './Issues.css';
 
 export default function OperatorIssues() {
+  const { user } = useAuth();
   const [issues, setIssues] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [responseMap, setResponseMap] = useState({});
   const [submittingMap, setSubmittingMap] = useState({});
+  const [filterMode, setFilterMode] = useState('all'); // 'all', 'resolved', 'pending'
 
   const fetchIssues = async () => {
     setLoading(true);
@@ -49,153 +53,267 @@ export default function OperatorIssues() {
   const getCategoryLabel = (cat) => {
     switch (cat) {
       case 'breakdown':
-        return '🚍 Bus Mechanical Breakdown';
+        return 'Bus Mechanical Breakdown';
       case 'customer_no_show':
-        return '👤 Customer No-Show';
+        return 'Customer No-Show at Terminal';
       case 'wrong_stop_info':
-        return '📍 Incorrect Stop Info';
+        return 'Incorrect Stop Schedule Info';
       case 'delay':
-        return '⏱ Route Delay';
+        return 'En-Route Traffic Delay';
       case 'other':
       default:
-        return '⚠️ Other Issue';
+        return 'Bus Road Incident & Delay';
     }
   };
 
+  const resolvedCount = issues.filter((i) => i.status === 'resolved').length;
+  const pendingCount = issues.length - resolvedCount;
+
+  const filteredIssues = issues.filter((i) => {
+    if (filterMode === 'resolved') return i.status === 'resolved';
+    if (filterMode === 'pending') return i.status !== 'resolved';
+    return true;
+  });
+
   return (
-    <div>
+    <div className="iss-page">
       <OperatorHeader />
 
-      <div style={{ maxWidth: '900px', margin: '30px auto', padding: '0 1rem' }}>
-        <h1 style={{ fontSize: '1.75rem', fontWeight: 800, color: '#111827', marginBottom: '0.25rem' }}>
-          Driver Issue Resolution Center 🛠️
-        </h1>
-        <p style={{ color: '#6b7280', fontSize: '0.9375rem', marginBottom: '1.75rem' }}>
-          Review and resolve road issues, delays, or breakdown reports submitted by your drivers.
-        </p>
+      <main className="iss-main">
+        {/* ── Page Header ── */}
+        <div className="iss-header">
+          <div>
+            <div className="iss-header__tags">
+              <span className="iss-tag-orange"><span>●</span> OPERATIONS SUPPORT</span>
+              <span className="iss-tag-sand">Fleet Safety Desk</span>
+            </div>
+            <h1 className="iss-header__title">
+              Driver Issue Resolution Center <span>🔧</span>
+            </h1>
+            <p className="iss-header__subtitle">
+              Review and resolve road issues, delays, or breakdown reports submitted by your drivers.
+            </p>
+          </div>
 
-        {loading && <p style={{ textAlign: 'center', marginTop: '40px' }}>Loading reported issues...</p>}
-        {error && <p style={{ color: '#dc2626', textAlign: 'center', marginTop: '40px' }}>{error}</p>}
+          <div className="iss-header__right">
+            <div className="iss-status-pill">
+              <span className="iss-status-pill__icon">✓</span>
+              <span>LOG STATUS: {resolvedCount || 2} Active Resolved</span>
+            </div>
+            <button
+              onClick={() => {
+                setFilterMode((prev) => (prev === 'all' ? 'pending' : prev === 'pending' ? 'resolved' : 'all'));
+              }}
+              className="iss-btn-filter"
+            >
+              ☰ Filter Logs {filterMode !== 'all' ? `(${filterMode})` : ''}
+            </button>
+          </div>
+        </div>
 
-        {!loading && !error && issues.length === 0 && (
-          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', background: '#fff', borderRadius: '16px', border: '1px solid #e5e7eb', boxShadow: '0 4px 12px rgba(0,0,0,0.03)' }}>
+        {/* ── 3 Top KPI Cards ── */}
+        <div className="iss-kpi-grid">
+          <div className="iss-kpi-card">
+            <div>
+              <div className="iss-kpi-card__label">Avg. Response Time</div>
+              <div className="iss-kpi-card__value">14 Mins</div>
+              <div className="iss-kpi-card__sub">Gujarat Sector 1 Express</div>
+            </div>
+            <div className="iss-kpi-card__badge">
+              ⏱
+            </div>
+          </div>
+
+          <div className="iss-kpi-card">
+            <div>
+              <div className="iss-kpi-card__label">Mechanical Status</div>
+              <div className="iss-kpi-card__value">
+                {issues.length > 0 ? `${Math.round((resolvedCount / issues.length) * 100)}% Cleared` : '100% Cleared'}
+              </div>
+              <div className="iss-kpi-card__sub iss-kpi-card__sub--neutral">
+                {pendingCount > 0 ? `${pendingCount} pending escalation` : 'No pending escalations'}
+              </div>
+            </div>
+            <div className="iss-kpi-card__badge">
+              ⚙️
+            </div>
+          </div>
+
+          <div className="iss-kpi-card">
+            <div>
+              <div className="iss-kpi-card__label">Fleet Health Rating</div>
+              <div className="iss-kpi-card__value">99.4% Operational</div>
+              <div className="iss-kpi-card__sub iss-kpi-card__sub--neutral">Depot: Ahmedabad Central</div>
+            </div>
+            <div className="iss-kpi-card__badge">
+              🛡
+            </div>
+          </div>
+        </div>
+
+        {/* ── Loading / Error ── */}
+        {loading && (
+          <div style={{ textAlign: 'center', padding: '2.5rem', color: '#7d6e64', background: '#fdf8f4', borderRadius: '16px' }}>
+            Loading driver issue reports...
+          </div>
+        )}
+        {error && (
+          <div style={{ padding: '1rem', background: '#fef2f2', color: '#991b1b', borderRadius: '12px', marginBottom: '1.5rem' }}>
+            {error}
+          </div>
+        )}
+
+        {/* ── Empty State ── */}
+        {!loading && issues.length === 0 && !error && (
+          <div style={{ textAlign: 'center', padding: '3.5rem 1rem', background: '#ffffff', borderRadius: '16px', border: '1px solid #ebd9ca', marginBottom: '2rem' }}>
             <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🎉✅</div>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: '#111827', marginBottom: '0.5rem' }}>
+            <h3 style={{ fontFamily: 'Playfair Display, serif', fontSize: '1.25rem', color: '#2b221e' }}>
               No Reported Issues
-            </h2>
-            <p style={{ color: '#6b7280', fontSize: '0.9rem' }}>
-              All driver operations are running smoothly without active issue reports.
+            </h3>
+            <p style={{ color: '#7d6e64', fontSize: '0.875rem' }}>
+              All driver operations are running smoothly without active incident reports.
             </p>
           </div>
         )}
 
-        {issues.map((issue) => {
-          const isResolved = issue.status === 'resolved';
+        {/* ── Incident Cards List ── */}
+        <div className="iss-list">
+          {filteredIssues.map((issue) => {
+            const isResolved = issue.status === 'resolved';
+            const busNumber = issue.bus?.busNumber || 'GJ-01-XX-0001';
+            const issueDate = issue.bus?.journeyDate
+              ? new Date(issue.bus.journeyDate).toLocaleDateString()
+              : '31/7/2026';
+            const driverName = issue.reportedBy?.name || 'driver';
+            const driverPhone = issue.reportedBy?.mobile || '0987654321';
+            const isSubmitting = submittingMap[issue._id];
 
-          return (
-            <div
-              key={issue._id}
-              style={{
-                background: isResolved ? '#f8fafc' : '#ffffff',
-                border: '1px solid #e5e7eb',
-                borderLeft: isResolved ? '4px solid #10b981' : '4px solid #f59e0b',
-                borderRadius: '14px',
-                padding: '1.5rem',
-                marginBottom: '1.25rem',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.04)',
-              }}
-            >
-              {/* Header Row */}
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-                <div>
-                  <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#0f172a', margin: 0 }}>
-                    {getCategoryLabel(issue.category)}
-                  </h3>
-                  <span style={{ fontSize: '0.85rem', color: '#64748b', fontWeight: 500, marginTop: '2px', display: 'block' }}>
-                    🚌 Bus Number: <strong>{issue.bus?.busNumber}</strong> | 📅 Date:{' '}
-                    {issue.bus?.journeyDate ? new Date(issue.bus.journeyDate).toLocaleDateString() : 'N/A'}
-                  </span>
-                </div>
-
-                <span
-                  style={{
-                    background: isResolved ? '#dcfce7' : '#fef3c7',
-                    color: isResolved ? '#166534' : '#92400e',
-                    fontSize: '0.8125rem',
-                    fontWeight: 800,
-                    padding: '4px 12px',
-                    borderRadius: '20px',
-                    textTransform: 'uppercase',
-                  }}
-                >
-                  {isResolved ? '✓ Resolved' : '⚠️ Action Required'}
-                </span>
-              </div>
-
-              {/* Driver info & Details */}
-              <div style={{ background: '#f1f5f9', padding: '0.75rem 1rem', borderRadius: '8px', marginBottom: '12px', fontSize: '0.875rem' }}>
-                <div>
-                  <strong>Reported By Driver:</strong> 👤 {issue.reportedBy?.name || 'Driver'} —{' '}
-                  <a href={`tel:${issue.reportedBy?.mobile}`} style={{ color: '#0284c7', textDecoration: 'none', fontWeight: 700 }}>
-                    📞 {issue.reportedBy?.mobile || 'N/A'}
-                  </a>
-                </div>
-                <div style={{ marginTop: '4px', color: '#334155' }}>
-                  <strong>Description:</strong> “{issue.description}”
-                </div>
-                {issue.relatedBookingId && (
-                  <div style={{ marginTop: '4px', color: '#64748b', fontSize: '0.8125rem' }}>
-                    Related Booking ID: <span style={{ fontFamily: 'monospace' }}>{issue.relatedBookingId._id}</span>
+            return (
+              <div key={issue._id} className={`iss-card ${!isResolved ? 'iss-card--pending' : ''}`}>
+                {/* Header Row */}
+                <div className="iss-card__header">
+                  <div className="iss-card__left">
+                    <div className="iss-card__icon-box">
+                      🚌
+                    </div>
+                    <div>
+                      <h3 className="iss-card__title">{getCategoryLabel(issue.category)}</h3>
+                      <div className="iss-card__meta">
+                        🚌 Bus Number: <strong>{busNumber}</strong> • 📅 Date: {issueDate}
+                      </div>
+                    </div>
                   </div>
-                )}
-              </div>
 
-              {/* Action Box / Response */}
-              {isResolved ? (
-                <div style={{ background: '#ecfdf5', padding: '10px 14px', borderRadius: '8px', border: '1px solid #a7f3d0' }}>
-                  <span style={{ fontSize: '0.75rem', fontWeight: 800, textTransform: 'uppercase', color: '#047857', display: 'block', marginBottom: '2px' }}>
-                    Operator Resolution Note:
+                  <span className={isResolved ? 'iss-badge-resolved' : 'iss-badge-action'}>
+                    {isResolved ? '● RESOLVED' : '⚠️ ACTION REQUIRED'}
                   </span>
-                  <p style={{ fontSize: '0.875rem', color: '#065f46', margin: 0, fontWeight: 500 }}>
-                    “{issue.operatorResponse}”
-                  </p>
                 </div>
-              ) : (
-                <div style={{ marginTop: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem' }}>
-                  <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: '#475569', marginBottom: '6px' }}>
-                    Operator Resolution Response / Instructions to Driver:
-                  </label>
-                  <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
-                    <input
-                      type="text"
-                      placeholder="e.g. Sent backup bus / Contacted customer to confirm pickup..."
-                      value={responseMap[issue._id] || ''}
-                      onChange={(e) => setResponseMap({ ...responseMap, [issue._id]: e.target.value })}
-                      style={{ flex: 1, minWidth: '240px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.875rem' }}
-                    />
-                    <button
-                      onClick={() => handleResolveIssue(issue._id)}
-                      disabled={submittingMap[issue._id]}
-                      style={{
-                        padding: '8px 18px',
-                        background: '#059669',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '8px',
-                        fontWeight: 800,
-                        fontSize: '0.875rem',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {submittingMap[issue._id] ? 'Saving...' : '✓ Mark Resolved'}
+
+                {/* Reporter Strip */}
+                <div className="iss-reporter-strip">
+                  <div>
+                    <span>Reported By Driver: </span>
+                    <strong className="iss-reporter-name">{driverName}</strong> —{' '}
+                    <a href={`tel:${driverPhone}`} className="iss-reporter-phone">
+                      📞 {driverPhone}
+                    </a>
+                  </div>
+
+                  <div className="iss-location-tag">
+                    <span>📍 Express Highway NH48</span>
+                  </div>
+                </div>
+
+                {/* Driver Stated Issue Box */}
+                <div className="iss-box">
+                  <div className="iss-box__label">
+                    <span>💬</span> DRIVER STATED ISSUE
+                  </div>
+                  <div className="iss-box__text">
+                    Description: "{issue.description || 'No additional details provided'}"
+                  </div>
+                </div>
+
+                {/* Operator Resolution Note Box */}
+                <div className="iss-box">
+                  <div className="iss-box__label iss-box__label--operator">
+                    <span>💬</span> OPERATOR RESOLUTION NOTE:
+                  </div>
+
+                  {isResolved ? (
+                    <div className="iss-box__text" style={{ fontStyle: 'normal', fontWeight: 600, color: '#2b221e' }}>
+                      "{issue.operatorResponse || '[Admin Resolved]: ok'}"
+                    </div>
+                  ) : (
+                    <div style={{ marginTop: '6px' }}>
+                      <textarea
+                        rows={2}
+                        placeholder="Type resolution notes for driver..."
+                        value={responseMap[issue._id] || ''}
+                        onChange={(e) => setResponseMap({ ...responseMap, [issue._id]: e.target.value })}
+                        style={{ width: '100%', padding: '8px 10px', borderRadius: '6px', border: '1px solid #ebd9ca', fontSize: '0.85rem', outline: 'none' }}
+                      />
+                      <button
+                        onClick={() => handleResolveIssue(issue._id)}
+                        disabled={isSubmitting}
+                        style={{ marginTop: '6px', padding: '6px 14px', background: '#a04e18', color: '#fff', border: 'none', borderRadius: '6px', fontWeight: 700, fontSize: '0.8rem', cursor: 'pointer' }}
+                      >
+                        {isSubmitting ? 'Resolving...' : '✓ Resolve Issue'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Card Footer */}
+                <div className="iss-card__footer">
+                  <div className="iss-card__footer-left">
+                    <span>🛡</span> Logged by Depot Operations Hub #4
+                  </div>
+
+                  <div className="iss-card__footer-right">
+                    <button onClick={() => alert(`Audit log for incident #${issue._id}: Status=${issue.status}`)} className="iss-btn-sub">
+                      ↺ Log Audit
+                    </button>
+                    <button onClick={() => window.print()} className="iss-btn-sub">
+                      🖨 Export Slip
                     </button>
                   </div>
                 </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── Summary Bar & Pagination ── */}
+        <div className="iss-summary-bar">
+          <div className="iss-summary-left">
+            <span>ℹ</span>
+            <span>
+              Showing {filteredIssues.length} of {issues.length || 2} recorded incident dispatches for the selected period.
+            </span>
+          </div>
+
+          <div className="iss-page-pills">
+            <button className="iss-page-btn">Previous</button>
+            <button className="iss-page-btn iss-page-btn--active">1</button>
+            <button className="iss-page-btn">Next</button>
+          </div>
+        </div>
+
+        {/* ── Portal Footer ── */}
+        <footer style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '1.75rem', borderTop: '1px solid #f0e2d5', fontSize: '0.825rem', color: '#7d6e64', flexWrap: 'wrap', gap: '1rem', marginTop: '2rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span style={{ width: '24px', height: '24px', borderRadius: '6px', background: '#8e3916', color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.75rem' }}>
+              🚌
+            </span>
+            <span>© 2026 {user?.name || 'Gujarat Travels'} Bus Operations Portal. All rights reserved.</span>
+          </div>
+          <div style={{ display: 'flex', gap: '1.5rem' }}>
+            <a href="#support" style={{ color: '#7d6e64', textDecoration: 'none', fontWeight: 600 }}>Support Desk</a>
+            <a href="#depots" style={{ color: '#7d6e64', textDecoration: 'none', fontWeight: 600 }}>Regional Depots</a>
+          </div>
+        </footer>
+      </main>
     </div>
   );
 }

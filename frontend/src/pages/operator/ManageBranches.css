@@ -1,0 +1,595 @@
+/* ============================================================
+   ManageBranches.css — Operator "Manage Company Branches" Page
+   Editorial luxury redesign matching reference mockup
+   ============================================================ */
+
+.mb-page-wrap {
+  min-height: calc(100vh - 68px);
+  background: #fcf8f5;
+  font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+  color: #2c221e;
+  padding-bottom: 3.5rem;
+}
+
+.mb-page-inner {
+  max-width: 1260px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem;
+}
+
+/* ── Page Header ── */
+.mbr-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.mbr-header__tag {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #b45309;
+  letter-spacing: 0.06em;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.mbr-header__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0 0 4px;
+  letter-spacing: -0.01em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mbr-header__subtitle {
+  font-size: 0.9rem;
+  color: #7d6e64;
+  margin: 0;
+}
+
+.mbr-header__right {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mbr-stat-box {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 12px;
+  padding: 8px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mbr-stat-box__icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+}
+
+.mbr-stat-box__label {
+  font-size: 0.65rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #7d6e64;
+  letter-spacing: 0.05em;
+}
+
+.mbr-stat-box__value {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #2b221e;
+  line-height: 1.1;
+}
+
+.mbr-stat-box__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #166534;
+}
+
+.mbr-stat-box__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16a34a;
+}
+
+/* ── 2-Column Top Section ── */
+.mbr-top-grid {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+/* Left: Create Form Card */
+.mbr-form-card {
+  background: #ffffff;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+}
+
+.mbr-form-card__hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mbr-form-card__left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mbr-form-card__icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.mbr-form-card__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0;
+}
+
+.mbr-form-card__badge {
+  background: #eee4db;
+  color: #5c5047;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mbr-form-card__sub {
+  font-size: 0.78rem;
+  color: #7d6e64;
+  margin: 0 0 1.25rem;
+}
+
+.mbr-form-grid-3 {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.mbr-form-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.mbr-form-grid-2--align-center {
+  align-items: center;
+}
+
+.mbr-form-grid-2--align-end {
+  align-items: flex-end;
+}
+
+@media (max-width: 768px) {
+  .mbr-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+  .mbr-form-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.mbr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 1rem;
+}
+
+.mbr-field__label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #7d6e64;
+  letter-spacing: 0.05em;
+}
+
+.mbr-field__input {
+  width: 100%;
+  background: #fdf8f4;
+  border: 1px solid #ebd9ca;
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  color: #2b221e;
+  outline: none;
+  font-family: inherit;
+}
+
+.mbr-field__input:focus {
+  border-color: #b45309;
+}
+
+.mbr-field__hint {
+  font-size: 0.75rem;
+  color: #8c7e75;
+  font-style: italic;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+.mbr-btn-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: linear-gradient(135deg, #b8521d, #9c4015);
+  color: #ffffff;
+  padding: 10px 22px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.875rem;
+  border: none;
+  cursor: pointer;
+  transition: all 160ms ease;
+  box-shadow: 0 2px 8px rgba(184, 82, 29, 0.35);
+  margin-top: 0.5rem;
+}
+
+.mbr-btn-submit:hover {
+  background: linear-gradient(135deg, #c45a22, #a84618);
+}
+
+/* Right: Regional Hubs Card */
+.mbr-hubs-card {
+  background: #fdf8f4;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+}
+
+.mbr-hubs-card__hdr {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.mbr-hubs-card__title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0;
+}
+
+.mbr-hubs-card__badge {
+  background: #eee4db;
+  color: #5c5047;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.mbr-hubs-card__sub {
+  font-size: 0.8rem;
+  color: #7d6e64;
+  margin: 0 0 1rem;
+  line-height: 1.45;
+}
+
+.mbr-hubs-map-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 1rem;
+  border: 1px solid #ebd9ca;
+}
+
+.mbr-hubs-map-img {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+  display: block;
+}
+
+.mbr-hubs-map-caption {
+  position: absolute;
+  bottom: 0;
+  inset-inline: 0;
+  background: rgba(43, 34, 30, 0.75);
+  backdrop-filter: blur(4px);
+  color: #ffffff;
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mbr-perks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mbr-perk-item {
+  background: #ffffff;
+  border: 1px solid #ebd9ca;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+
+.mbr-perk-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #2b221e;
+  font-weight: 600;
+}
+
+.mbr-perk-right {
+  color: #a04e18;
+  font-weight: 700;
+}
+
+/* ── Bottom Section: Branches Table ── */
+.mbr-table-section {
+  background: #ffffff;
+  border: 1px solid #f4e8dc;
+  border-radius: 16px;
+  padding: 1.5rem 1.75rem;
+  box-shadow: 0 2px 8px rgba(44, 34, 30, 0.02);
+  margin-bottom: 1.5rem;
+}
+
+.mbr-table-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.mbr-table-title {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #2b221e;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mbr-table-count {
+  background: #fcefe7;
+  color: #a04e18;
+  font-size: 0.75rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 9999px;
+}
+
+.mbr-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mbr-table-search {
+  background: #fdf8f4;
+  border: 1px solid #ebd9ca;
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.825rem;
+  color: #2b221e;
+  outline: none;
+}
+
+.mbr-btn-csv {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f7ede4;
+  border: 1px solid #ebd9ca;
+  color: #5a3d28;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 0.825rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mbr-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.mbr-table thead tr {
+  background: #fdf8f4;
+  border-bottom: 1px solid #ebd9ca;
+  text-align: left;
+  color: #7d6e64;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.mbr-table th {
+  padding: 10px 14px;
+}
+
+.mbr-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #f4e8dc;
+  vertical-align: middle;
+}
+
+.mbr-branch-name-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mbr-branch-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+}
+
+.mbr-depot-tag {
+  font-size: 0.68rem;
+  color: #8c7e75;
+  display: block;
+}
+
+.mbr-pill-address {
+  background: #f7ede4;
+  border: 1px solid #ebd9ca;
+  color: #5c5047;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mbr-pill-status {
+  background: #fcefe7;
+  border: 1px solid #ebd9ca;
+  color: #a04e18;
+  padding: 3px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.mbr-pill-status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a04e18;
+}
+
+.mbr-action-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px 6px;
+  color: #7d6e64;
+  border-radius: 4px;
+}
+
+.mbr-action-btn:hover {
+  background: #f7ede4;
+  color: #2b221e;
+}
+
+/* ── Inline Edit Drawer ── */
+.mbr-inline-edit {
+  background: #fdf8f4;
+  border: 1px solid #ebd9ca;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* ── Notice Card ── */
+.mbr-notice-card {
+  background: #fdf8f4;
+  border: 1px solid #ebd9ca;
+  border-radius: 14px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.825rem;
+  color: #6e6055;
+  line-height: 1.45;
+  margin-bottom: 2rem;
+}
+
+.mbr-notice-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fcefe7;
+  color: #a04e18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1024px) {
+  .mbr-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
