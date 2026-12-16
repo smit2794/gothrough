@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -f "$DIR/.venv-graphify/bin/graphify" ]; then
+  exec "$DIR/.venv-graphify/bin/graphify" "$@"
+elif [ -f "/tmp/venv-graphify/bin/graphify" ]; then
+  exec "/tmp/venv-graphify/bin/graphify" "$@"
+else
+  echo "Graphify environment not found. Please run: /opt/homebrew/bin/python3.12 -m venv .venv-graphify && .venv-graphify/bin/pip install graphifyy" >&2
+  exit 1
+fi
