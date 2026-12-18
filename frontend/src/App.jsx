@@ -14,7 +14,6 @@ import RegisterBus from './pages/operator/RegisterBus';
 import MyBuses from './pages/operator/MyBuses';
 import CustomerDashboard from './pages/customer/Dashboard';
 import BusDetail from './pages/customer/BusDetail';
-import Payment from './pages/customer/Payment';
 
 // Role dashboards (placeholders for now)
 import DriverDashboard from './pages/driver/Dashboard';
@@ -33,6 +32,7 @@ import OperatorIssues from './pages/operator/Issues';
 import OperatorDrivers from './pages/operator/Drivers';
 import OperatorJoinRequests from './pages/operator/JoinRequests';
 import ManageBranches from './pages/operator/ManageBranches';
+import OperatorWallet from './pages/operator/Wallet';
 
 import AdminLogin from './pages/AdminLogin';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -45,6 +45,7 @@ import CustomerComplaints from './pages/customer/Complaints';
 import AdminComplaints from './pages/admin/Complaints';
 import AdminSettings from './pages/admin/Settings';
 import AdminReports from './pages/admin/Reports';
+import AdminWallets from './pages/admin/Wallets';
 
 // Redirect authenticated users away from auth pages
 function GuestRoute({ children }) {
@@ -93,8 +94,6 @@ function App() {
         <Route path="/customer/my-bookings" element={<ProtectedRoute allowedRoles={['customer']}><MyBookings /></ProtectedRoute>} />
         <Route path="/customer/complaints" element={<ProtectedRoute allowedRoles={['customer']}><CustomerComplaints /></ProtectedRoute>} />
         <Route path="/customer/profile" element={<ProtectedRoute allowedRoles={['customer']}><Profile /></ProtectedRoute>} />
-        <Route path="/customer/payment/:id" element={<ProtectedRoute allowedRoles={['customer']}><Payment /></ProtectedRoute>} />
-        <Route path="/customer/payment/:bookingId" element={<ProtectedRoute allowedRoles={['customer']}><Payment /></ProtectedRoute>} />
 
         {/* Driver */}
         <Route path="/driver/dashboard" element={<ProtectedRoute allowedRoles={['driver']}><DriverDashboard /></ProtectedRoute>} />
@@ -119,6 +118,7 @@ function App() {
         <Route path="/operator/drivers" element={<ProtectedRoute allowedRoles={['operator']}><OperatorDrivers /></ProtectedRoute>} />
         <Route path="/operator/join-requests" element={<ProtectedRoute allowedRoles={['operator']}><OperatorJoinRequests /></ProtectedRoute>} />
         <Route path="/operator/manage-branches" element={<ProtectedRoute allowedRoles={['operator']}><ManageBranches /></ProtectedRoute>} />
+        <Route path="/operator/wallet" element={<ProtectedRoute allowedRoles={['operator']}><OperatorWallet /></ProtectedRoute>} />
         <Route path="/operator/profile" element={<ProtectedRoute allowedRoles={['operator']}><OperatorProfile /></ProtectedRoute>} />
 
         {/* Admin */}
@@ -132,6 +132,7 @@ function App() {
         <Route path="/admin/complaints" element={<ProtectedRoute allowedRoles={['admin']}><AdminComplaints /></ProtectedRoute>} />
         <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={['admin']}><AdminSettings /></ProtectedRoute>} />
         <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={['admin']}><AdminReports /></ProtectedRoute>} />
+        <Route path="/admin/wallets" element={<ProtectedRoute allowedRoles={['admin']}><AdminWallets /></ProtectedRoute>} />
 
         {/* Catch all */}
         <Route path="*" element={<Navigate to="/" replace />} />

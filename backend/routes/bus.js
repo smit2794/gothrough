@@ -4,10 +4,12 @@ const Bus = require('../models/Bus');
 const User = require('../models/User');
 const Booking = require('../models/Booking');
 const PlatformSettings = require('../models/PlatformSettings');
+const Wallet = require('../models/Wallet');
 const authMiddleware = require('../middleware/auth');
 const { calculateAndUpdateBusStatus, updateBusesStatus } = require('../utils/busStatus');
 const { createNotification } = require('../utils/createNotification');
 const { getOperatorScopeIds } = require('../utils/getOperatorScope');
+const { refundCommissionForBooking } = require('../utils/walletService');
 
 // GET /api/bus/platform-info (Authenticated users - Read-only Platform Policies)
 router.get('/platform-info', authMiddleware, async (req, res) => {
@@ -22,6 +24,7 @@ router.get('/platform-info', authMiddleware, async (req, res) => {
       platformFeePercentage: settings.platformFeePercentage ?? 5.0,
       maxParcelWeightKg: settings.maxParcelWeightKg ?? 50,
       defaultCancellationFee: settings.defaultCancellationFee ?? 20,
+      minWalletBalance: settings.minWalletBalance ?? 100,
     });
   } catch (err) {
     return res.status(500).json({ message: 'Server error', error: err.message });
@@ -368,12 +371,16 @@ router.patch('/:busId/cancel', authMiddleware, async (req, res) => {
       booking.cancellationReason = 'bus_cancelled_by_operator';
 
       if (booking.paymentStatus === 'paid') {
-        booking.refundNote = `Refund of ₹${booking.fare} will be processed shortly.`;
+        booking.refundNote = `Bus cancelled by operator. Any amount paid (₹${booking.fare}) will be refunded directly by the operator.`;
       } else {
         booking.refundNote = null;
       }
 
       await booking.save();
+
+      if (booking.commissionDeducted) {
+        await refundCommissionForBooking(booking._id, req.user.userId, 'operator');
+      }
 
       const notifMsg = `Your booking for bus ${bus.busNumber} was cancelled by the operator. ${booking.refundNote || ''}`.trim();
       await createNotification(booking.customer, notifMsg, 'bus_cancelled', booking._id);
@@ -545,10 +552,49 @@ router.get('/available', async (req, res) => {
     // Recalculate status for all candidate buses
     await updateBusesStatus(buses);
 
-    // Return buses where status is 'scheduled' OR 'in_progress' and not cancelled
-    const availableBuses = buses.filter(
+    // Return buses where status is 'scheduled' OR 'in_progress', not cancelled,
+    // and company wallet balance meets minWalletBalance (bulk lookup, no per-bus queries)
+    const candidateBuses = buses.filter(
       (b) => (b.status === 'scheduled' || b.status === 'in_progress') && !b.cancelledByOperator
     );
+
+    let availableBuses = candidateBuses;
+    if (candidateBuses.length > 0) {
+      const opIds = Array.from(
+        new Set(candidateBuses.map((b) => b.operator?.toString()).filter(Boolean))
+      );
+
+      const operators = await User.find({ _id: { $in: opIds } }).select('_id parentOperator');
+      const opToParentMap = {};
+      operators.forEach((op) => {
+        opToParentMap[op._id.toString()] = (op.parentOperator || op._id).toString();
+      });
+
+      const uniqueParentIds = Array.from(
+        new Set(
+          opIds.map((opId) => opToParentMap[opId] || opId)
+        )
+      );
+
+      const [wallets, settings] = await Promise.all([
+        Wallet.find({ operator: { $in: uniqueParentIds } }).select('operator balance'),
+        PlatformSettings.findOne(),
+      ]);
+
+      const balanceMap = {};
+      wallets.forEach((w) => {
+        balanceMap[w.operator.toString()] = w.balance;
+      });
+
+      const minWalletBalance = settings?.minWalletBalance ?? 100;
+
+      availableBuses = candidateBuses.filter((b) => {
+        const opId = b.operator?.toString();
+        const parentId = opToParentMap[opId] || opId;
+        const balance = balanceMap[parentId] ?? 0;
+        return balance >= minWalletBalance;
+      });
+    }
 
     res.status(200).json({ buses: availableBuses });
   } catch (err) {
@@ -606,7 +652,21 @@ router.get('/:id', async (req, res) => {
 
     await calculateAndUpdateBusStatus(bus);
 
-    res.status(200).json({ bus });
+    const opUser = await User.findById(bus.operator).select('_id parentOperator');
+    const parentId = (opUser?.parentOperator || bus.operator).toString();
+
+    const [wallet, settings] = await Promise.all([
+      Wallet.findOne({ operator: parentId }).select('balance'),
+      PlatformSettings.findOne(),
+    ]);
+
+    const balance = wallet ? wallet.balance : 0;
+    const minWalletBalance = settings?.minWalletBalance ?? 100;
+
+    res.status(200).json({
+      bus,
+      acceptingBookings: balance >= minWalletBalance,
+    });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }

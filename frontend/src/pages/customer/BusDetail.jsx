@@ -32,6 +32,7 @@ export default function BusDetail() {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState('');
   const [maxWeight, setMaxWeight] = useState(50);
+  const [acceptingBookings, setAcceptingBookings] = useState(true);
 
   useEffect(() => {
     const getSettings = async () => {
@@ -52,6 +53,7 @@ export default function BusDetail() {
       try {
         const res = await api.get(`/bus/${busId}`);
         setBus(res.data.bus);
+        setAcceptingBookings(res.data.acceptingBookings !== false);
       } catch (err) {
         setFetchError(err.response?.data?.message || 'Failed to fetch bus details');
       } finally {
@@ -148,7 +150,7 @@ export default function BusDetail() {
     setSubmitting(true);
 
     try {
-      const res = await api.post('/booking/create', {
+      await api.post('/booking/create', {
         busId,
         handoverStopId,
         collectionStopId,
@@ -160,8 +162,6 @@ export default function BusDetail() {
         receiverEmail: formData.receiverEmail.trim() || null,
       });
 
-      const booking = res.data.booking;
-
       // Side effect: Save receiver if checkbox was checked
       if (shouldSaveReceiver && formData.receiverName && formData.receiverMobile) {
         api.post('/saved-receiver/create', {
@@ -170,8 +170,8 @@ export default function BusDetail() {
         }).catch(() => {});
       }
 
-      // Navigate to Payment page for this booking
-      navigate(`/customer/payment/${booking._id}`);
+      // Navigate directly to My Bookings (payment happens at branch/roadside handover)
+      navigate('/customer/my-bookings');
     } catch (err) {
       setFormError(err.response?.data?.message || 'Failed to create booking.');
     } finally {
@@ -257,6 +257,18 @@ export default function BusDetail() {
             </span>
           </div>
         </div>
+
+        {/* Operator Low-Balance / Not Accepting Bookings Banner */}
+        {!acceptingBookings && (
+          <div style={{ background: '#fef2f2', border: '1.5px solid #fca5a5', borderRadius: '14px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+            <h3 style={{ color: '#991b1b', margin: '0 0 4px', fontSize: '1.05rem', fontWeight: 800 }}>
+              🚫 Bookings Temporarily Unavailable
+            </h3>
+            <p style={{ color: '#7f1d1d', margin: 0, fontSize: '0.9rem' }}>
+              This operator is not accepting new bookings right now.
+            </p>
+          </div>
+        )}
 
         {/* Route Exhaustion Warning */}
         {!hasValidRoutePair && (
@@ -535,12 +547,33 @@ export default function BusDetail() {
               </label>
             </div>
 
+            <div
+              style={{
+                background: '#fffbeb',
+                border: '1px solid #fde68a',
+                color: '#92400e',
+                borderRadius: '10px',
+                padding: '0.75rem 1rem',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+                marginBottom: '1rem',
+              }}
+            >
+              💵 <strong>Pay at Branch / Handover:</strong> No online payment required. Pay{' '}
+              <strong>₹{estimatedFare}</strong> (Cash or UPI) at the origin branch when you drop off the parcel
+              {handoverStop?.stopType !== 'branch' ? ' (or directly to the driver for mid-road stops)' : ''}. Your delivery OTP will be visible immediately.
+            </div>
+
             <button
               type="submit"
               className="submit-booking-btn"
-              disabled={submitting}
+              disabled={submitting || !acceptingBookings}
             >
-              {submitting ? 'Creating Booking...' : `Proceed to Pay (₹${estimatedFare})`}
+              {!acceptingBookings
+                ? 'This operator is not accepting new bookings right now'
+                : submitting
+                ? 'Confirming Booking...'
+                : `Confirm Booking (Pay ₹${estimatedFare} at Drop-off)`}
             </button>
           </form>
         )}

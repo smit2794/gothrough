@@ -20,6 +20,7 @@ export default function AdminHeader() {
     { to: '/admin/users', label: 'Users' },
     { to: '/admin/bookings', label: 'Bookings' },
     { to: '/admin/buses', label: 'Buses' },
+    { to: '/admin/wallets', label: 'Wallets' },
     { to: '/admin/issues', label: 'Issues' },
     { to: '/admin/complaints', label: 'Complaints' },
     { to: '/admin/settings', label: 'Settings' },

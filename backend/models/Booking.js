@@ -25,6 +25,12 @@ const bookingSchema = new mongoose.Schema({
   fare: { type: Number, required: true },
   paymentStatus: { type: String, enum: ['pending', 'paid'], default: 'pending' },
   paymentMethod: { type: String, default: null },
+  commissionRate: { type: Number, default: null },
+  commissionAmount: { type: Number, default: null },
+  commissionDeducted: { type: Boolean, default: false },
+  commissionDeductedAt: { type: Date, default: null },
+  commissionRefunded: { type: Boolean, default: false },
+  commissionRefundedAt: { type: Date, default: null },
   status: {
     type: String,
     enum: [

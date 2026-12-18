@@ -11,6 +11,7 @@ export default function BusNumberBookings() {
   const currentUserId = user?.userId || user?._id;
 
   const [bookings, setBookings] = useState([]);
+  const [callerIsParent, setCallerIsParent] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -21,19 +22,38 @@ export default function BusNumberBookings() {
   const [actionLoadingMap, setActionLoadingMap] = useState({});
   const [feedbackMap, setFeedbackMap] = useState({});
   const [otpInputMap, setOtpInputMap] = useState({});
+  const [receivedMethodMap, setReceivedMethodMap] = useState({});
 
-  const handleMarkReceived = async (bookingId) => {
+  const handleMarkReceived = async (booking) => {
+    const bookingId = booking._id;
+    const isAlreadyPaid = booking.paymentStatus === 'paid';
+    const chosenMethod = receivedMethodMap[bookingId];
+
+    if (!isAlreadyPaid && !['cash', 'upi'].includes(chosenMethod)) {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'error', message: 'Please choose how the customer paid (Cash or UPI) first.' },
+      }));
+      return;
+    }
+
     setActionLoadingMap((prev) => ({ ...prev, [bookingId]: true }));
     setFeedbackMap((prev) => ({ ...prev, [bookingId]: null }));
     try {
-      const res = await api.patch(`/booking/${bookingId}/mark-received`);
+      const payload = isAlreadyPaid ? {} : { paymentMethod: chosenMethod };
+      const res = await api.patch(`/booking/${bookingId}/mark-received`, payload);
+      const updated = res.data.booking;
       setBookings((prev) =>
-        prev.map((b) => (b._id === bookingId ? { ...b, status: res.data.booking.status } : b))
+        prev.map((b) => (b._id === bookingId ? { ...b, ...updated } : b))
       );
+      const commText = updated?.commissionAmount != null
+        ? ` Commission ₹${updated.commissionAmount} (${updated.commissionRate}%) deducted from company wallet.`
+        : '';
       setFeedbackMap((prev) => ({
         ...prev,
-        [bookingId]: { type: 'success', message: 'Parcel marked as received at origin hub!' },
+        [bookingId]: { type: 'success', message: `Parcel marked as received at origin hub!${commText}` },
       }));
+      window.dispatchEvent(new Event('wallet-updated'));
     } catch (err) {
       setFeedbackMap((prev) => ({
         ...prev,
@@ -127,6 +147,7 @@ export default function BusNumberBookings() {
 
         const res = await api.get(`/booking/bus-number/${busNumber}`, { params });
         setBookings(res.data.bookings || []);
+        setCallerIsParent(Boolean(res.data.callerIsParent));
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load bookings for this bus number');
       } finally {
@@ -318,6 +339,7 @@ export default function BusNumberBookings() {
         {bookings.map((booking) => {
           const isPaid = booking.paymentStatus === 'paid';
           const isCash = booking.paymentMethod === 'cash';
+          const isUpi = booking.paymentMethod === 'upi';
           const isCancelled = booking.status === 'cancelled';
 
           const handoverStop = booking.bus?.stops?.find((s) => s.placeName === booking.handoverStop?.placeName);
@@ -326,13 +348,13 @@ export default function BusNumberBookings() {
           const isOriginBranch = handoverStop?.stopType === 'branch' && (
             handoverStop?.linkedBranch?.toString() === currentUserId ||
             handoverStop?.branchSnapshot?.branchId?.toString() === currentUserId ||
-            !user?.parentOperator
+            callerIsParent
           );
 
           const isDestBranch = collectionStop?.stopType === 'branch' && (
             collectionStop?.linkedBranch?.toString() === currentUserId ||
             collectionStop?.branchSnapshot?.branchId?.toString() === currentUserId ||
-            !user?.parentOperator
+            callerIsParent
           );
 
           const feedback = feedbackMap[booking._id];
@@ -405,7 +427,11 @@ export default function BusNumberBookings() {
                       borderRadius: '20px',
                     }}
                   >
-                    {isPaid ? (isCash ? 'PAID (CASH)' : 'PAID') : isCash ? 'CASH AT HANDOVER' : 'PAYMENT PENDING'}
+                    {isPaid
+                      ? (isCash ? 'PAID (CASH)' : isUpi ? 'PAID (UPI)' : 'PAID')
+                      : isCash
+                      ? 'CASH AT HANDOVER'
+                      : 'PAYMENT PENDING'}
                   </span>
 
                   {/* Status Badge */}
@@ -524,23 +550,57 @@ export default function BusNumberBookings() {
 
                 <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                   {/* Origin Hub Actions */}
-                  {isOriginBranch && booking.status === 'booking_confirmed' && (
-                    <button
-                      onClick={() => handleMarkReceived(booking._id)}
-                      disabled={actionLoadingMap[booking._id]}
-                      style={{
-                        padding: '8px 16px',
-                        background: '#0891b2',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '8px',
-                        fontWeight: 700,
-                        fontSize: '0.8125rem',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {actionLoadingMap[booking._id] ? 'Updating...' : '📥 Mark Received at Hub'}
-                    </button>
+                  {isOriginBranch && ['booking_confirmed', 'waiting_for_pickup'].includes(booking.status) && (
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', background: '#f0f9ff', padding: '8px 12px', borderRadius: '8px', border: '1px solid #bae6fd' }}>
+                      {booking.paymentStatus !== 'paid' ? (
+                        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#0369a1' }}>Collected:</span>
+                          {['cash', 'upi'].map((method) => {
+                            const selected = receivedMethodMap[booking._id] === method;
+                            return (
+                              <button
+                                key={method}
+                                type="button"
+                                onClick={() => setReceivedMethodMap((prev) => ({ ...prev, [booking._id]: method }))}
+                                style={{
+                                  padding: '5px 10px',
+                                  borderRadius: '6px',
+                                  border: selected ? '2px solid #0284c7' : '1px solid #94a3b8',
+                                  background: selected ? '#0284c7' : '#ffffff',
+                                  color: selected ? '#ffffff' : '#334155',
+                                  fontWeight: 700,
+                                  fontSize: '0.78rem',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {method === 'cash' ? '💵 Cash' : '📱 UPI'}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#047857' }}>
+                          ✓ Pre-paid ({(booking.paymentMethod || 'online').toUpperCase()})
+                        </span>
+                      )}
+
+                      <button
+                        onClick={() => handleMarkReceived(booking)}
+                        disabled={actionLoadingMap[booking._id]}
+                        style={{
+                          padding: '8px 16px',
+                          background: '#0891b2',
+                          color: '#ffffff',
+                          border: 'none',
+                          borderRadius: '8px',
+                          fontWeight: 700,
+                          fontSize: '0.8125rem',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {actionLoadingMap[booking._id] ? 'Updating...' : '📥 Mark Received at Hub'}
+                      </button>
+                    </div>
                   )}
 
                   {isOriginBranch && booking.status === 'dropped_at_origin' && (

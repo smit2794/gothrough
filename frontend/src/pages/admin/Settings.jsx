@@ -7,6 +7,7 @@ export default function AdminSettings() {
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [maxWeight, setMaxWeight] = useState(50);
   const [cancellationFee, setCancellationFee] = useState(20);
+  const [minWalletBalance, setMinWalletBalance] = useState(100);
   const [announcementText, setAnnouncementText] = useState('');
   const [announcementActive, setAnnouncementActive] = useState(false);
   const [bannedItems, setBannedItems] = useState([]);
@@ -26,6 +27,7 @@ export default function AdminSettings() {
       setMaintenanceMode(s.maintenanceMode ?? false);
       setMaxWeight(s.maxParcelWeightKg ?? 50);
       setCancellationFee(s.defaultCancellationFee ?? 20);
+      setMinWalletBalance(s.minWalletBalance ?? 100);
       setAnnouncementText(s.announcementBanner?.text || '');
       setAnnouncementActive(s.announcementBanner?.active ?? false);
       setBannedItems(s.bannedItemTypes || []);
@@ -51,6 +53,7 @@ export default function AdminSettings() {
         maintenanceMode: Boolean(maintenanceMode),
         maxParcelWeightKg: Number(maxWeight),
         defaultCancellationFee: Number(cancellationFee),
+        minWalletBalance: Number(minWalletBalance),
         bannedItemTypes: bannedItems,
         announcementBanner: {
           text: announcementText.trim(),
@@ -187,6 +190,19 @@ export default function AdminSettings() {
                     required
                     value={cancellationFee}
                     onChange={(e) => setCancellationFee(e.target.value)}
+                    style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #cbd5e1', borderRadius: '8px', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}>
+                    Minimum Operator Wallet Balance (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    required
+                    value={minWalletBalance}
+                    onChange={(e) => setMinWalletBalance(e.target.value)}
                     style={{ width: '100%', padding: '9px 12px', border: '1.5px solid #cbd5e1', borderRadius: '8px', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}
                   />
                 </div>

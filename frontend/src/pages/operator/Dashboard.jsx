@@ -11,30 +11,36 @@ export default function OperatorDashboard() {
   const [profile, setProfile] = useState(null);
   const [metrics, setMetrics] = useState(null);
   const [platformInfo, setPlatformInfo] = useState(null);
+  const [walletInfo, setWalletInfo] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    const fetchProfileAndMetrics = async () => {
-      setLoading(true);
-      setError('');
+    let cancelled = false;
+    (async () => {
       try {
-        const [revRes, meRes, platformRes] = await Promise.all([
+        const [revRes, meRes, platformRes, walletRes] = await Promise.all([
           api.get('/booking/operator-revenue').catch(() => null),
           api.get('/auth/me').catch(() => null),
           api.get('/bus/platform-info').catch(() => null),
+          api.get('/wallet/my-wallet').catch(() => null),
         ]);
+        if (cancelled) return;
         if (revRes?.data) setMetrics(revRes.data);
         if (meRes?.data?.user) setProfile(meRes.data.user);
         if (platformRes?.data) setPlatformInfo(platformRes.data);
+        if (walletRes?.data) setWalletInfo(walletRes.data);
       } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load dashboard metrics');
+        if (!cancelled) {
+          setError(err.response?.data?.message || 'Failed to load dashboard metrics');
+        }
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
-
-    fetchProfileAndMetrics();
   }, []);
 
   const totalRevenue = metrics?.totalRevenue || 0;
@@ -44,9 +50,15 @@ export default function OperatorDashboard() {
     : 0;
 
   // Platform policy parameters
-  const commissionFee = platformInfo?.platformFeePercentage ?? metrics?.platformCommissionFeePercentage ?? 10;
-  const maxWeight = platformInfo?.maxParcelWeightKg ?? 500;
+  const commissionFee = platformInfo?.platformFeePercentage ?? metrics?.platformCommissionFeePercentage ?? 5;
+  const maxWeight = platformInfo?.maxParcelWeightKg ?? 50;
   const cancellationFee = platformInfo?.defaultCancellationFee ?? 20;
+
+  // Wallet & Commission summary
+  const walletBalance = walletInfo?.balance ?? metrics?.walletBalance ?? 0;
+  const minWalletBalance = walletInfo?.minWalletBalance ?? metrics?.minWalletBalance ?? platformInfo?.minWalletBalance ?? 100;
+  const isLowWallet = walletInfo?.isLow ?? metrics?.isLowBalance ?? (walletBalance < minWalletBalance);
+  const isParentOperator = walletInfo?.isParent ?? false;
 
   // Deduction & Net revenue
   const platformFeeAmount = metrics?.platformCommissionAmount ?? Math.round((totalRevenue * commissionFee) / 100);
@@ -58,30 +70,32 @@ export default function OperatorDashboard() {
   const daysRemaining = Math.max(0, daysInMonth - now.getDate());
 
   // Payment Breakdown
-  const onlineRevenue = metrics?.revenueByMethod?.online || 0;
+  const upiRevenue = metrics?.revenueByMethod?.upi || 0;
   const cashRevenue = metrics?.revenueByMethod?.cash || 0;
-  const onlineMix = totalRevenue > 0 ? Math.round((onlineRevenue / totalRevenue) * 100) : 0;
-  const cashRatioPercent = totalRevenue > 0 
-    ? Math.round((cashRevenue / totalRevenue) * 100) 
-    : (cashRevenue > 0 ? 100 : 82); // default mockup representation if 0 total
+  const onlineRevenue = metrics?.revenueByMethod?.online || 0;
+  const upiMix = totalRevenue > 0 ? Math.round((upiRevenue / totalRevenue) * 100) : 0;
+  const cashRatioPercent = totalRevenue > 0 ? Math.round((cashRevenue / totalRevenue) * 100) : 0;
 
   // Radial progress calculations (r = 26, circumference = 2 * π * 26 ≈ 163.36)
   const radius = 26;
   const circumference = 2 * Math.PI * radius;
   const strokeDashoffset = circumference - (circumference * cashRatioPercent) / 100;
-  const isCashDominant = cashRatioPercent >= 50;
+  const isCashDominant = cashRevenue >= upiRevenue;
 
   const handleExportCSV = () => {
     if (!metrics) return;
     const rows = [
       ['Metric', 'Value'],
+      ['Company Wallet Balance', `₹${Number(walletBalance).toFixed(2)}`],
+      ['Minimum Wallet Balance', `₹${minWalletBalance}`],
       ['Total Revenue (All-Time)', `₹${totalRevenue}`],
       ['Platform Fee Percentage', `${commissionFee}%`],
-      ['Platform Commission Amount', `-₹${platformFeeAmount}`],
+      ['Commission Paid (Snapshots)', `-₹${platformFeeAmount}`],
       ['Net Operator Revenue', `₹${netRevenue}`],
       ['This Month Revenue', `₹${metrics.thisMonthRevenue || 0}`],
-      ['Online Payment Revenue', `₹${onlineRevenue}`],
       ['Cash Payment Revenue', `₹${cashRevenue}`],
+      ['UPI Payment Revenue', `₹${upiRevenue}`],
+      ['Legacy Online Revenue', `₹${onlineRevenue}`],
       ['Total Paid Bookings Count', totalPaidBookings],
       ['This Month Bookings Count', metrics.thisMonthBookingsCount || 0],
       ['Average Fare Per Booking', `₹${avgFare}`],
@@ -267,6 +281,55 @@ export default function OperatorDashboard() {
 
           {!loading && (
             <>
+              {/* ── Company Wallet Balance Card ── */}
+              <div
+                style={{
+                  marginBottom: '1.25rem',
+                  padding: '1rem 1.25rem',
+                  borderRadius: '14px',
+                  background: isLowWallet ? '#fef2f2' : '#fdf8f4',
+                  border: `1.5px solid ${isLowWallet ? '#fecaca' : '#ebd9ca'}`,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '1rem',
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: '0.75rem', fontWeight: 800, letterSpacing: '0.04em', textTransform: 'uppercase', color: isLowWallet ? '#b91c1c' : '#7d6e64' }}>
+                    Company Prepaid Wallet Balance
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap', marginTop: '4px' }}>
+                    <span style={{ fontSize: '1.6rem', fontWeight: 900, color: isLowWallet ? '#dc2626' : '#2b221e' }}>
+                      {Number(walletBalance) < 0 ? `-₹${Math.abs(Number(walletBalance)).toFixed(2)}` : `₹${Number(walletBalance).toFixed(2)}`}
+                    </span>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: '999px',
+                        fontSize: '0.75rem',
+                        fontWeight: 700,
+                        background: isLowWallet ? '#fee2e2' : '#ecfdf5',
+                        color: isLowWallet ? '#b91c1c' : '#065f46',
+                      }}
+                    >
+                      {isLowWallet
+                        ? `Low Balance (Min ₹${minWalletBalance}) — Buses Hidden from Search`
+                        : `Healthy (Min ₹${minWalletBalance})`}
+                    </span>
+                  </div>
+                </div>
+
+                <Link
+                  to="/operator/wallet"
+                  className="op-dash-btn-primary"
+                  style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}
+                >
+                  {isParentOperator ? 'Manage Wallet & Top Up →' : 'View Company Wallet →'}
+                </Link>
+              </div>
+
               {/* ── 6 Metrics Cards Grid ── */}
               <div className="op-dash-metrics-grid">
                 {/* 1. Gross Revenue */}
@@ -291,10 +354,10 @@ export default function OperatorDashboard() {
                   </div>
                 </div>
 
-                {/* 2. Platform Fee */}
+                {/* 2. Commission Paid */}
                 <div className="op-dash-metric-card">
                   <div className="op-dash-metric-card__header">
-                    <span className="op-dash-metric-card__label">Platform Fee ({commissionFee}%)</span>
+                    <span className="op-dash-metric-card__label">Commission Paid ({commissionFee}% rate)</span>
                     <div className="op-dash-metric-card__icon-badge op-dash-badge--rose">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <line x1="3" y1="21" x2="21" y2="21"/>
@@ -312,8 +375,8 @@ export default function OperatorDashboard() {
                     -₹{platformFeeAmount.toLocaleString()}
                   </div>
                   <div className="op-dash-metric-card__footer">
-                    <span>System platform commission</span>
-                    <span className="op-dash-tag-red">Deducted at source</span>
+                    <span>Deducted from prepaid wallet</span>
+                    <span className="op-dash-tag-red">Snapshot ledger</span>
                   </div>
                 </div>
 
@@ -363,10 +426,10 @@ export default function OperatorDashboard() {
                   </div>
                 </div>
 
-                {/* 5. Online Payment Revenue */}
+                {/* 5. UPI Payment Revenue */}
                 <div className="op-dash-metric-card">
                   <div className="op-dash-metric-card__header">
-                    <span className="op-dash-metric-card__label">Online Payment Revenue</span>
+                    <span className="op-dash-metric-card__label">UPI Payment Revenue</span>
                     <div className="op-dash-metric-card__icon-badge op-dash-badge--neutral">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                         <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
@@ -375,11 +438,15 @@ export default function OperatorDashboard() {
                     </div>
                   </div>
                   <div className="op-dash-metric-card__amount op-dash-amount--default">
-                    ₹{onlineRevenue.toLocaleString()}
+                    ₹{upiRevenue.toLocaleString()}
                   </div>
                   <div className="op-dash-metric-card__footer">
-                    <span>Digital online payments</span>
-                    <span className="op-dash-tag-neutral">{onlineMix}% mix</span>
+                    <span>
+                      {onlineRevenue > 0
+                        ? `UPI at drop-off (+₹${onlineRevenue.toLocaleString()} legacy)`
+                        : 'UPI collected at branch / roadside'}
+                    </span>
+                    <span className="op-dash-tag-neutral">{upiMix}% mix</span>
                   </div>
                 </div>
 
@@ -399,8 +466,8 @@ export default function OperatorDashboard() {
                     ₹{cashRevenue.toLocaleString()}
                   </div>
                   <div className="op-dash-metric-card__footer">
-                    <span>Collected upon handover</span>
-                    <span className="op-dash-tag-terracotta">Primary channel</span>
+                    <span>Cash collected at branch / roadside</span>
+                    <span className="op-dash-tag-terracotta">{cashRatioPercent}% mix</span>
                   </div>
                 </div>
               </div>
@@ -435,7 +502,7 @@ export default function OperatorDashboard() {
                 <div className="op-dash-ratio-card">
                   <div className="op-dash-ratio-card__top">
                     <span className="op-dash-ratio-card__title">Payment Ratio</span>
-                    <span className="op-dash-ratio-card__badge">Cash vs Online</span>
+                    <span className="op-dash-ratio-card__badge">Cash vs UPI</span>
                   </div>
 
                   <div className="op-dash-ratio-card__body">
@@ -467,16 +534,17 @@ export default function OperatorDashboard() {
 
                     <div className="op-dash-ratio-info">
                       <div className="op-dash-ratio-info__title">
-                        {isCashDominant ? 'Cash Dominant' : 'Online Dominant'}
+                        {isCashDominant ? 'Cash Dominant' : 'UPI Dominant'}
                       </div>
                       <div className="op-dash-ratio-info__desc">
-                        Depot reconciliations clear daily before 22:00 IST.
+                        Cash: ₹{cashRevenue.toLocaleString()} • UPI: ₹{upiRevenue.toLocaleString()}
+                        {onlineRevenue > 0 ? ` • Legacy Online: ₹${onlineRevenue.toLocaleString()}` : ''}
                       </div>
                     </div>
                   </div>
 
-                  <Link to="/operator/bus-history" className="op-dash-ratio-card__link">
-                    View full ledger →
+                  <Link to="/operator/wallet" className="op-dash-ratio-card__link">
+                    View wallet ledger →
                   </Link>
                 </div>
               </div>

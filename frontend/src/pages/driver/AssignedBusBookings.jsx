@@ -16,6 +16,8 @@ export default function AssignedBusBookings() {
   const [photoMap, setPhotoMap] = useState({});
   const [verifyingMap, setVerifyingMap] = useState({});
   const [feedbackMap, setFeedbackMap] = useState({});
+  const [pendingCaptureMap, setPendingCaptureMap] = useState({});
+  const [captureMethodMap, setCaptureMethodMap] = useState({});
 
   const handlePhotoChange = (bookingId, file) => {
     if (!file) return;
@@ -88,26 +90,31 @@ export default function AssignedBusBookings() {
     }
   };
 
-  const handleStatusUpdate = async (bookingId, status) => {
+  const submitStatusUpdate = async (bookingId, status, extraPayload = {}) => {
     setFeedbackMap((prev) => ({ ...prev, [bookingId]: null }));
     try {
-      const res = await api.patch(`/booking/${bookingId}/status`, { status });
-      // Partial update for immediate UI feedback
+      const res = await api.patch(`/booking/${bookingId}/status`, { status, ...extraPayload });
+      const updated = res.data.booking;
+      // Partial update for immediate UI feedback (includes paymentStatus/paymentMethod if captured)
       setBookings((prev) =>
-        prev.map((b) => (b._id === bookingId ? { ...b, status: res.data.booking.status } : b))
+        prev.map((b) => (b._id === bookingId ? { ...b, ...updated } : b))
       );
+      setPendingCaptureMap((prev) => {
+        const next = { ...prev };
+        delete next[bookingId];
+        return next;
+      });
       setFeedbackMap((prev) => ({
         ...prev,
         [bookingId]: { type: 'success', message: `Status updated to ${status.replace(/_/g, ' ')}` },
       }));
-      // Issue 2 Fix: Re-fetch the full bookings list after reaching destination
-      // so that the OTP verify step always operates on fresh data from the server.
+      // Re-fetch full bookings list after reaching destination so OTP verify uses fresh server data
       if (status === 'reached_destination') {
         try {
           const fresh = await api.get(`/booking/bus/${busId}`);
           setBookings(fresh.data.bookings || []);
-        } catch (_) {
-          // silently ignore — the partial update above is still in place
+        } catch {
+          // silently ignore — partial update above is still in place
         }
       }
     } catch (err) {
@@ -116,6 +123,39 @@ export default function AssignedBusBookings() {
         [bookingId]: { type: 'error', message: err.response?.data?.message || 'Failed to update status' },
       }));
     }
+  };
+
+  const handleStatusUpdate = async (booking, status) => {
+    const handoverStop = bus?.stops?.find((s) => s.placeName === booking.handoverStop?.placeName);
+    const isHandoverBranch = handoverStop?.stopType === 'branch';
+    const forwardStatuses = ['collected', 'dropped_at_origin', 'in_transit', 'reached_destination'];
+
+    if (!isHandoverBranch && forwardStatuses.includes(status) && booking.paymentStatus !== 'paid') {
+      setFeedbackMap((prev) => ({ ...prev, [booking._id]: null }));
+      setPendingCaptureMap((prev) => ({ ...prev, [booking._id]: status }));
+      return;
+    }
+
+    await submitStatusUpdate(booking._id, status);
+  };
+
+  const handleConfirmRoadsideCapture = async (bookingId) => {
+    const targetStatus = pendingCaptureMap[bookingId];
+    const paymentMethod = captureMethodMap[bookingId];
+    if (!targetStatus) return;
+
+    if (!['cash', 'upi'].includes(paymentMethod)) {
+      setFeedbackMap((prev) => ({
+        ...prev,
+        [bookingId]: { type: 'error', message: 'Please select Cash or UPI collected at the roadside.' },
+      }));
+      return;
+    }
+
+    await submitStatusUpdate(bookingId, targetStatus, {
+      paymentCollected: true,
+      paymentMethod,
+    });
   };
 
   const handleConfirmCash = async (bookingId) => {
@@ -444,8 +484,12 @@ export default function AssignedBusBookings() {
                   <strong>Fare:</strong> ₹{booking.fare} (
                   <span style={{ fontWeight: 700, color: booking.paymentStatus === 'paid' ? '#059669' : '#d97706' }}>
                     {booking.paymentStatus === 'paid'
-                      ? (booking.paymentMethod === 'cash' ? 'Paid (Cash)' : 'Paid')
-                      : (booking.paymentMethod === 'cash' ? 'Pending Cash Payment' : 'Unpaid')}
+                      ? (booking.paymentMethod === 'cash'
+                        ? 'Paid (Cash)'
+                        : booking.paymentMethod === 'upi'
+                        ? 'Paid (UPI)'
+                        : 'Paid')
+                      : (booking.paymentMethod === 'cash' ? 'Pending Cash Payment' : 'Unpaid (Collect at Pickup)')}
                   </span>
                   )
                 </div>
@@ -488,7 +532,7 @@ export default function AssignedBusBookings() {
                     display: 'grid',
                     gridTemplateColumns: 'repeat(2, 1fr)',
                     gap: '0.5rem',
-                    marginBottom: '1.25rem',
+                    marginBottom: '1rem',
                   }}>
                     {statusButtons.map((btn) => {
                       const isActive = booking.status === btn.key;
@@ -497,7 +541,7 @@ export default function AssignedBusBookings() {
                         <button
                           key={btn.key}
                           type="button"
-                          onClick={() => handleStatusUpdate(booking._id, btn.key)}
+                          onClick={() => handleStatusUpdate(booking, btn.key)}
                           style={{
                             padding: '10px 8px',
                             borderRadius: '10px',
@@ -518,6 +562,82 @@ export default function AssignedBusBookings() {
                       );
                     })}
                   </div>
+
+                  {/* Branch Pickup Unpaid Reminder */}
+                  {isHandoverBranch && booking.paymentStatus !== 'paid' && (
+                    <div style={{ background: '#fffbeb', border: '1px solid #fde68a', color: '#92400e', padding: '0.65rem 0.9rem', borderRadius: '8px', fontSize: '0.8rem', fontWeight: 600, marginBottom: '1rem' }}>
+                      🏢 Origin branch must collect payment (₹{booking.fare}) and mark this parcel received before transit.
+                    </div>
+                  )}
+
+                  {/* Mid-Road Payment Capture Prompt */}
+                  {pendingCaptureMap[booking._id] && (
+                    <div style={{ background: '#ecfdf5', border: '1.5px solid #6ee7b7', borderRadius: '12px', padding: '1rem', marginBottom: '1rem' }}>
+                      <p style={{ margin: '0 0 8px', fontSize: '0.875rem', fontWeight: 800, color: '#065f46' }}>
+                        💵 Confirm Roadside Payment Collected (₹{booking.fare}) before marking &ldquo;{pendingCaptureMap[booking._id].replace(/_/g, ' ')}&rdquo;:
+                      </p>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {['cash', 'upi'].map((method) => {
+                          const selected = captureMethodMap[booking._id] === method;
+                          return (
+                            <button
+                              key={method}
+                              type="button"
+                              onClick={() => setCaptureMethodMap((prev) => ({ ...prev, [booking._id]: method }))}
+                              style={{
+                                padding: '7px 14px',
+                                borderRadius: '8px',
+                                border: selected ? '2px solid #059669' : '1px solid #94a3b8',
+                                background: selected ? '#059669' : '#ffffff',
+                                color: selected ? '#ffffff' : '#334155',
+                                fontWeight: 700,
+                                fontSize: '0.82rem',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {method === 'cash' ? '💵 Cash Collected' : '📱 UPI Collected'}
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() => handleConfirmRoadsideCapture(booking._id)}
+                          style={{
+                            padding: '8px 16px',
+                            borderRadius: '8px',
+                            border: 'none',
+                            background: 'linear-gradient(135deg, #059669, #047857)',
+                            color: '#ffffff',
+                            fontWeight: 800,
+                            fontSize: '0.82rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          ✅ Confirm &amp; Update Status
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingCaptureMap((prev) => {
+                            const next = { ...prev };
+                            delete next[booking._id];
+                            return next;
+                          })}
+                          style={{
+                            padding: '8px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid #cbd5e1',
+                            background: '#ffffff',
+                            color: '#475569',
+                            fontWeight: 700,
+                            fontSize: '0.8rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
 
                   {/* Branch Hub Delivery Notice for Driver */}
                   {isCollectionBranch ? (

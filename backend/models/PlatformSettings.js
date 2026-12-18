@@ -21,6 +21,10 @@ const platformSettingsSchema = new mongoose.Schema({
     type: Number,
     default: 20,
   },
+  minWalletBalance: {
+    type: Number,
+    default: 100,
+  },
   announcementBanner: {
     text: { type: String, default: '' },
     active: { type: Boolean, default: false },

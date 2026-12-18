@@ -262,7 +262,7 @@ export default function AdminBookings() {
                       🔑 <strong>Delivery OTP:</strong> {b.otp || 'N/A'}
                     </div>
                     <div>
-                      💳 <strong>Payment:</strong> {b.isPaid ? 'PAID' : 'PENDING'} ({b.paymentMethod?.toUpperCase() || 'ONLINE'})
+                      💳 <strong>Payment:</strong> {b.paymentStatus === 'paid' ? 'PAID' : 'PENDING'} ({b.paymentMethod?.toUpperCase() || 'PENDING'})
                     </div>
                     <div>
                       📦 <strong>Parcel Weight:</strong> {b.parcelWeight ? `${b.parcelWeight} kg` : 'N/A'}

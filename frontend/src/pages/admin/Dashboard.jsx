@@ -251,6 +251,9 @@ export default function AdminDashboard() {
                     <Link to="/admin/complaints" style={actionBtnStyle('#fef3c7', '#92400e', '#fde68a')}>
                       💬 Complaints
                     </Link>
+                    <Link to="/admin/wallets" style={actionBtnStyle('#eff6ff', '#1d4ed8', '#bfdbfe')}>
+                      💳 Operator Wallets
+                    </Link>
                     <Link to="/admin/settings" style={actionBtnStyle('#faf5ff', '#6b21a8', '#e9d5ff')}>
                       ⚙️ Platform Settings
                     </Link>

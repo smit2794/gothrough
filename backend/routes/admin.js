@@ -8,8 +8,11 @@ const Booking = require('../models/Booking');
 const Issue = require('../models/Issue');
 const Complaint = require('../models/Complaint');
 const PlatformSettings = require('../models/PlatformSettings');
+const Wallet = require('../models/Wallet');
+const WalletTransaction = require('../models/WalletTransaction');
 const { createNotification } = require('../utils/createNotification');
 const { updateBusesStatus } = require('../utils/busStatus');
+const { creditWallet, debitWallet, getCompanyParentId } = require('../utils/walletService');
 
 // ==========================================
 // PHASE 1 — ADMIN AUTHENTICATION
@@ -79,7 +82,8 @@ router.get('/dashboard-stats', authMiddleware, async (req, res) => {
     // 4. Bookings & Revenue
     const totalBookings = await Booking.countDocuments();
     const paidBookings = await Booking.find({
-      $or: [{ isPaid: true }, { status: 'delivered' }]
+      paymentStatus: 'paid',
+      status: { $ne: 'cancelled' },
     }).select('fare');
     const totalPlatformRevenue = paidBookings.reduce((sum, b) => sum + (b.fare || 0), 0);
 
@@ -183,10 +187,11 @@ router.patch('/users/:userId/verify', authMiddleware, async (req, res) => {
     userToVerify.verificationStatus = decision;
     await userToVerify.save();
 
-    await createNotification({
-      recipient: userToVerify._id,
-      message: `Your ${userToVerify.role} account verification has been ${decision} by System Admin.`,
-    });
+    await createNotification(
+      userToVerify._id,
+      `Your ${userToVerify.role} account verification has been ${decision} by System Admin.`,
+      'general'
+    );
 
     return res.status(200).json({
       message: `User account ${decision} successfully`,
@@ -303,12 +308,13 @@ router.patch('/users/:userId/suspend', authMiddleware, async (req, res) => {
 
     await targetUser.save();
 
-    await createNotification({
-      recipient: targetUser._id,
-      message: targetUser.isSuspended
+    await createNotification(
+      targetUser._id,
+      targetUser.isSuspended
         ? 'Your account has been suspended by System Admin.'
         : 'Your account suspension has been lifted by System Admin.',
-    });
+      'general'
+    );
 
     return res.status(200).json({
       message: targetUser.isSuspended ? 'User account suspended' : 'User account unsuspended',
@@ -543,10 +549,11 @@ router.patch('/issues/:issueId/resolve', authMiddleware, async (req, res) => {
     await issue.save();
 
     if (issue.reportedBy) {
-      await createNotification({
-        recipient: issue.reportedBy,
-        message: `Your reported issue regarding bus journey has been resolved by System Admin: "${responseText.trim()}"`,
-      });
+      await createNotification(
+        issue.reportedBy,
+        `Your reported issue regarding bus journey has been resolved by System Admin: "${responseText.trim()}"`,
+        'general'
+      );
     }
 
     return res.status(200).json({
@@ -610,10 +617,11 @@ router.patch('/complaints/:id/resolve', authMiddleware, async (req, res) => {
     await complaint.save();
 
     if (complaint.customer) {
-      await createNotification({
-        recipient: complaint.customer,
-        message: `Your complaint regarding "${complaint.subject}" has been resolved by System Admin: "${adminResponse.trim()}"`,
-      });
+      await createNotification(
+        complaint.customer,
+        `Your complaint regarding "${complaint.subject}" has been resolved by System Admin: "${adminResponse.trim()}"`,
+        'general'
+      );
     }
 
     return res.status(200).json({
@@ -680,6 +688,7 @@ router.patch('/settings', authMiddleware, async (req, res) => {
       bannedItemTypes,
       maxParcelWeightKg,
       defaultCancellationFee,
+      minWalletBalance,
       announcementBanner,
     } = req.body;
 
@@ -688,6 +697,7 @@ router.patch('/settings', authMiddleware, async (req, res) => {
     if (Array.isArray(bannedItemTypes)) settings.bannedItemTypes = bannedItemTypes;
     if (typeof maxParcelWeightKg === 'number') settings.maxParcelWeightKg = maxParcelWeightKg;
     if (typeof defaultCancellationFee === 'number') settings.defaultCancellationFee = defaultCancellationFee;
+    if (typeof minWalletBalance === 'number' && minWalletBalance >= 0) settings.minWalletBalance = minWalletBalance;
     if (announcementBanner && typeof announcementBanner === 'object') {
       if (typeof announcementBanner.text === 'string') settings.announcementBanner.text = announcementBanner.text;
       if (typeof announcementBanner.active === 'boolean') settings.announcementBanner.active = announcementBanner.active;
@@ -711,14 +721,36 @@ router.get('/reports-summary', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Access denied. Admin role required.' });
     }
 
-    const paidBookings = await Booking.find({ paymentStatus: 'paid' });
-    const allBookings = await Booking.find();
-    const settings = await PlatformSettings.findOne();
+    const [paidBookings, allBookings, settings, commissionTxs] = await Promise.all([
+      Booking.find({ paymentStatus: 'paid', status: { $ne: 'cancelled' } }),
+      Booking.find(),
+      PlatformSettings.findOne(),
+      WalletTransaction.find({
+        type: { $in: ['commission_deduction', 'commission_refund'] },
+      }).select('type amount'),
+    ]);
 
     const commissionPct = settings?.platformFeePercentage ?? 5.0;
     const totalGrossRevenue = paidBookings.reduce((sum, b) => sum + (b.fare || 0), 0);
-    const totalPlatformCommission = Math.round((totalGrossRevenue * commissionPct) / 100);
-    const netOperatorRevenue = totalGrossRevenue - totalPlatformCommission;
+
+    let ledgerCommission = 0;
+    for (const tx of commissionTxs) {
+      if (tx.type === 'commission_deduction') {
+        ledgerCommission += Number(tx.amount || 0);
+      } else if (tx.type === 'commission_refund') {
+        ledgerCommission -= Number(tx.amount || 0);
+      }
+    }
+
+    let legacyFallbackCommission = 0;
+    for (const b of paidBookings) {
+      if (b.commissionDeducted !== true) {
+        legacyFallbackCommission += Math.round(((b.fare || 0) * commissionPct) / 100);
+      }
+    }
+
+    const totalPlatformCommission = Math.round((ledgerCommission + legacyFallbackCommission) * 100) / 100;
+    const netOperatorRevenue = Math.round((totalGrossRevenue - totalPlatformCommission) * 100) / 100;
 
     const statusCounts = {
       booking_confirmed: 0,
@@ -745,6 +777,291 @@ router.get('/reports-summary', authMiddleware, async (req, res) => {
         statusCounts,
         generatedAt: new Date(),
       },
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// ============ ADMIN WALLET OVERSIGHT ROUTES ============
+// Static routes before parameterized routes
+
+// GET /api/admin/wallets (Admin only — lists all parent operator companies & balances; never creates wallets)
+router.get('/wallets', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin role required.' });
+    }
+
+    const [operators, settings] = await Promise.all([
+      User.find({ role: 'operator', parentOperator: null })
+        .select('name companyName email phone verificationStatus isSuspended createdAt')
+        .sort({ createdAt: -1 }),
+      PlatformSettings.findOne(),
+    ]);
+
+    const minWalletBalance = settings?.minWalletBalance ?? 100;
+    const operatorIds = operators.map((op) => op._id);
+    const walletDocs = await Wallet.find({ operator: { $in: operatorIds } });
+
+    const walletByOp = new Map();
+    for (const w of walletDocs) {
+      walletByOp.set(String(w.operator), w);
+    }
+
+    const wallets = operators.map((op) => {
+      const wallet = walletByOp.get(String(op._id));
+      const balance = wallet ? wallet.balance : 0;
+      return {
+        operatorId: op._id,
+        name: op.name,
+        companyName: op.companyName,
+        email: op.email,
+        phone: op.phone,
+        verificationStatus: op.verificationStatus,
+        isSuspended: op.isSuspended,
+        balance,
+        walletExists: Boolean(wallet),
+        isLow: balance < minWalletBalance,
+        updatedAt: wallet ? wallet.updatedAt : null,
+      };
+    });
+
+    return res.status(200).json({ wallets, minWalletBalance });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// GET /api/admin/wallets/reconcile (Admin only — detects crash-interrupted commission claims without ledger entries)
+router.get('/wallets/reconcile', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin role required.' });
+    }
+
+    const [deductedBookings, refundedBookings] = await Promise.all([
+      Booking.find({ commissionDeducted: true })
+        .populate('bus', 'busName busNumber operator')
+        .select('_id bus fare commissionRate commissionAmount commissionDeductedAt status'),
+      Booking.find({ commissionRefunded: true })
+        .populate('bus', 'busName busNumber operator')
+        .select('_id bus fare commissionRate commissionAmount commissionRefundedAt status'),
+    ]);
+
+    const bookingIdSet = new Set([
+      ...deductedBookings.map((b) => String(b._id)),
+      ...refundedBookings.map((b) => String(b._id)),
+    ]);
+
+    const ledgerEntries = bookingIdSet.size
+      ? await WalletTransaction.find({
+          booking: { $in: Array.from(bookingIdSet) },
+          type: { $in: ['commission_deduction', 'commission_refund'] },
+        }).select('booking type')
+      : [];
+
+    const hasDeductionTx = new Set();
+    const hasRefundTx = new Set();
+    for (const tx of ledgerEntries) {
+      const bId = String(tx.booking);
+      if (tx.type === 'commission_deduction') hasDeductionTx.add(bId);
+      if (tx.type === 'commission_refund') hasRefundTx.add(bId);
+    }
+
+    const discrepancies = [];
+    let missingDeductionsCount = 0;
+    let missingRefundsCount = 0;
+
+    for (const b of deductedBookings) {
+      if (!hasDeductionTx.has(String(b._id))) {
+        missingDeductionsCount += 1;
+        discrepancies.push({
+          bookingId: b._id,
+          issue: 'missing_commission_deduction_tx',
+          busName: b.bus?.busName || null,
+          busNumber: b.bus?.busNumber || null,
+          operatorId: b.bus?.operator || null,
+          fare: b.fare,
+          commissionAmount: b.commissionAmount,
+          commissionRate: b.commissionRate,
+          status: b.status,
+          flaggedAt: b.commissionDeductedAt,
+        });
+      }
+    }
+
+    for (const b of refundedBookings) {
+      if (!hasRefundTx.has(String(b._id))) {
+        missingRefundsCount += 1;
+        discrepancies.push({
+          bookingId: b._id,
+          issue: 'missing_commission_refund_tx',
+          busName: b.bus?.busName || null,
+          busNumber: b.bus?.busNumber || null,
+          operatorId: b.bus?.operator || null,
+          fare: b.fare,
+          commissionAmount: b.commissionAmount,
+          commissionRate: b.commissionRate,
+          status: b.status,
+          flaggedAt: b.commissionRefundedAt,
+        });
+      }
+    }
+
+    return res.status(200).json({
+      discrepancies,
+      missingDeductionsCount,
+      missingRefundsCount,
+      checkedAt: new Date(),
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// GET /api/admin/wallets/:operatorId/transactions (Admin only — paginated company ledger; never creates wallet)
+router.get('/wallets/:operatorId/transactions', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin role required.' });
+    }
+
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.operatorId || '')) {
+      return res.status(400).json({ message: 'Invalid operator ID' });
+    }
+
+    const { parentId, user } = await getCompanyParentId(req.params.operatorId);
+    if (!parentId) {
+      return res.status(404).json({ message: 'Operator account not found' });
+    }
+
+    const parentUser =
+      user && String(user._id) === String(parentId)
+        ? user
+        : await User.findById(parentId).select('name companyName email');
+
+    const { type, startDate, endDate } = req.query;
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
+    const skip = (page - 1) * limit;
+
+    const filter = { operator: parentId };
+    if (
+      type &&
+      ['topup', 'commission_deduction', 'commission_refund', 'admin_adjustment'].includes(type)
+    ) {
+      filter.type = type;
+    }
+
+    if (startDate || endDate) {
+      filter.createdAt = {};
+      if (startDate) {
+        const start = new Date(startDate);
+        if (!isNaN(start.getTime())) {
+          start.setHours(0, 0, 0, 0);
+          filter.createdAt.$gte = start;
+        }
+      }
+      if (endDate) {
+        const end = new Date(endDate);
+        if (!isNaN(end.getTime())) {
+          end.setHours(23, 59, 59, 999);
+          filter.createdAt.$lte = end;
+        }
+      }
+      if (Object.keys(filter.createdAt).length === 0) {
+        delete filter.createdAt;
+      }
+    }
+
+    const [wallet, settings, transactions, total] = await Promise.all([
+      Wallet.findOne({ operator: parentId }),
+      PlatformSettings.findOne(),
+      WalletTransaction.find(filter)
+        .sort({ createdAt: -1 })
+        .skip(skip)
+        .limit(limit),
+      WalletTransaction.countDocuments(filter),
+    ]);
+
+    const balance = wallet ? wallet.balance : 0;
+    const minWalletBalance = settings?.minWalletBalance ?? 100;
+
+    return res.status(200).json({
+      operator: {
+        operatorId: parentId,
+        name: parentUser?.name || '',
+        companyName: parentUser?.companyName || '',
+        email: parentUser?.email || '',
+      },
+      balance,
+      minWalletBalance,
+      isLow: balance < minWalletBalance,
+      walletExists: Boolean(wallet),
+      transactions,
+      total,
+      page,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+    });
+  } catch (err) {
+    return res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// POST /api/admin/wallets/:operatorId/adjust (Admin only — manual credit/debit adjustment; debit may go negative)
+router.post('/wallets/:operatorId/adjust', authMiddleware, async (req, res) => {
+  try {
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin role required.' });
+    }
+
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.operatorId || '')) {
+      return res.status(400).json({ message: 'Invalid operator ID' });
+    }
+
+    const { direction, amount, reason } = req.body;
+    if (!['credit', 'debit'].includes(direction)) {
+      return res.status(400).json({ message: 'Direction must be either credit or debit' });
+    }
+
+    const numAmount = Number(amount);
+    if (!Number.isFinite(numAmount) || numAmount <= 0) {
+      return res.status(400).json({ message: 'Adjustment amount must be greater than 0' });
+    }
+
+    if (typeof reason !== 'string' || !reason.trim()) {
+      return res.status(400).json({ message: 'Adjustment reason is required' });
+    }
+
+    const { parentId } = await getCompanyParentId(req.params.operatorId);
+    if (!parentId) {
+      return res.status(404).json({ message: 'Operator account not found' });
+    }
+
+    const result =
+      direction === 'credit'
+        ? await creditWallet({
+            parentId,
+            amount: numAmount,
+            type: 'admin_adjustment',
+            note: reason.trim(),
+            createdBy: null,
+            createdByRole: 'admin',
+          })
+        : await debitWallet({
+            parentId,
+            amount: numAmount,
+            type: 'admin_adjustment',
+            note: reason.trim(),
+            createdBy: null,
+            createdByRole: 'admin',
+          });
+
+    return res.status(200).json({
+      message: `Wallet ${direction} adjustment applied successfully`,
+      balance: result.wallet.balance,
+      transaction: result.transaction,
     });
   } catch (err) {
     return res.status(500).json({ message: 'Server error', error: err.message });

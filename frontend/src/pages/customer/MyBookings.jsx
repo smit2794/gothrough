@@ -255,6 +255,7 @@ export default function MyBookings() {
         {bookings.map((booking) => {
           const isPaid = booking.paymentStatus === 'paid';
           const isCash = booking.paymentMethod === 'cash';
+          const isUpi = booking.paymentMethod === 'upi';
           const isCancelled = booking.status === 'cancelled';
           const isDelivered = booking.status === 'delivered';
           const statusBadge = getStatusBadgeStyle(booking.status);
@@ -423,7 +424,11 @@ export default function MyBookings() {
                       borderRadius: '20px',
                     }}
                   >
-                    {isPaid ? (isCash ? 'PAID (CASH)' : 'PAID') : isCash ? 'CASH PAYMENT — PAY AT HANDOVER' : 'PAYMENT PENDING'}
+                    {isPaid
+                      ? (isCash ? 'Paid (Cash)' : isUpi ? 'Paid (UPI)' : 'Paid')
+                      : isCash
+                      ? 'Cash Payment — Pay at Handover'
+                      : 'Pay at branch'}
                   </span>
 
                   {/* Status Badge */}
@@ -536,71 +541,47 @@ export default function MyBookings() {
                 )}
 
                 {!isCancelled && (
-                  (isPaid || isCash) ? (
-                    <div style={{ background: '#ecfdf5', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #a7f3d0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#047857', marginBottom: '2px' }}>
-                          Delivery OTP
-                        </div>
-                        <div style={{ fontWeight: 900, fontSize: '1.35rem', color: '#065f46', letterSpacing: '0.12em', fontFamily: 'monospace' }}>
-                          🔑 {booking.otp}
-                        </div>
-                        {booking.receiverEmail && (
-                          <div style={{ fontSize: '0.725rem', color: '#047857', marginTop: '4px', fontWeight: 600 }}>
-                            ✉️ OTP has also been emailed to <strong>{booking.receiverEmail}</strong>.
-                          </div>
-                        )}
+                  <div style={{ background: '#ecfdf5', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #a7f3d0', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                    <div>
+                      <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#047857', marginBottom: '2px' }}>
+                        Delivery OTP
                       </div>
-
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
-                        <span style={{ fontSize: '0.725rem', color: '#047857' }}>
-                          Share with driver at handover
-                        </span>
-                        <button
-                          onClick={() => handleCopyOtp(booking._id, booking.otp)}
-                          style={{
-                            padding: '2px 8px',
-                            background: copiedOtpMap[booking._id] ? '#059669' : '#10b981',
-                            color: '#ffffff',
-                            border: 'none',
-                            borderRadius: '4px',
-                            fontSize: '0.725rem',
-                            fontWeight: 700,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {copiedOtpMap[booking._id] ? '✓ Copied' : 'Copy'}
-                        </button>
+                      <div style={{ fontWeight: 900, fontSize: '1.35rem', color: '#065f46', letterSpacing: '0.12em', fontFamily: 'monospace' }}>
+                        🔑 {booking.otp}
                       </div>
+                      {booking.receiverEmail && (
+                        <div style={{ fontSize: '0.725rem', color: '#047857', marginTop: '4px', fontWeight: 600 }}>
+                          ✉️ OTP has also been emailed to <strong>{booking.receiverEmail}</strong>.
+                        </div>
+                      )}
+                      {!isPaid && (
+                        <div style={{ fontSize: '0.74rem', color: '#b45309', marginTop: '4px', fontWeight: 700 }}>
+                          💵 Pay ₹{booking.fare} (Cash/UPI) at the branch on drop-off
+                        </div>
+                      )}
                     </div>
-                  ) : (
-                    <div style={{ background: '#fffbeb', padding: '0.75rem 1rem', borderRadius: '10px', border: '1px solid #fde68a', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                      <div>
-                        <div style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: '#b45309', marginBottom: '2px' }}>
-                          Payment Required
-                        </div>
-                        <div style={{ fontSize: '0.85rem', color: '#92400e', fontWeight: 600 }}>
-                          Complete payment to generate delivery OTP
-                        </div>
-                      </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '6px' }}>
+                      <span style={{ fontSize: '0.725rem', color: '#047857' }}>
+                        Share with receiver for delivery
+                      </span>
                       <button
-                        onClick={() => window.location.href = `/customer/payment/${booking._id}`}
+                        onClick={() => handleCopyOtp(booking._id, booking.otp)}
                         style={{
-                          marginTop: '6px',
-                          padding: '6px 12px',
-                          background: '#ea580c',
+                          padding: '2px 8px',
+                          background: copiedOtpMap[booking._id] ? '#059669' : '#10b981',
                           color: '#ffffff',
                           border: 'none',
-                          borderRadius: '6px',
-                          fontSize: '0.8125rem',
+                          borderRadius: '4px',
+                          fontSize: '0.725rem',
                           fontWeight: 700,
                           cursor: 'pointer',
                         }}
                       >
-                        Pay Online Now →
+                        {copiedOtpMap[booking._id] ? '✓ Copied' : 'Copy'}
                       </button>
                     </div>
-                  )
+                  </div>
                 )}
               </div>
 

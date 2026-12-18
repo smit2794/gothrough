@@ -129,14 +129,15 @@ export const getBusStatusStyle = (status, isCancelled = false) => {
 export const getPaymentStatusStyle = (paymentStatus, paymentMethod) => {
   const isPaid = paymentStatus === 'paid';
   const isCash = paymentMethod === 'cash';
+  const isUpi = paymentMethod === 'upi';
 
   if (isPaid) {
     return {
       bg: '#dcfce7',
       color: '#166534',
       border: '#86efac',
-      label: isCash ? 'Paid (Cash)' : 'Paid (Online)',
-      icon: isCash ? '💵' : '💳',
+      label: isCash ? 'Paid (Cash)' : isUpi ? 'Paid (UPI)' : 'Paid (Online)',
+      icon: isCash ? '💵' : isUpi ? '📱' : '💳',
     };
   }
 
@@ -154,8 +155,8 @@ export const getPaymentStatusStyle = (paymentStatus, paymentMethod) => {
     bg: '#fef3c7',
     color: '#92400e',
     border: '#fde68a',
-    label: 'Payment Pending',
-    icon: '⏳',
+    label: 'Pay at branch',
+    icon: '🏪',
   };
 };
 

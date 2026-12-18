@@ -4,11 +4,17 @@ const Booking = require('../models/Booking');
 const Bus = require('../models/Bus');
 const User = require('../models/User');
 const PlatformSettings = require('../models/PlatformSettings');
+const Wallet = require('../models/Wallet');
 const authMiddleware = require('../middleware/auth');
 const { checkAndAutoCancelBookings } = require('../utils/bookingTimeout');
 const { createNotification } = require('../utils/createNotification');
 const { sendOtpEmail } = require('../utils/sendOtpEmail');
 const { getOperatorScopeIds } = require('../utils/getOperatorScope');
+const {
+  deductCommissionForBooking,
+  refundCommissionForBooking,
+  getCompanyParentId,
+} = require('../utils/walletService');
 
 // Create a new booking (Customer only)
 router.post('/create', authMiddleware, async (req, res) => {
@@ -42,6 +48,15 @@ router.post('/create', authMiddleware, async (req, res) => {
 
     if (bus.isFull) {
       return res.status(400).json({ message: 'This bus is marked full by the driver and cannot accept new bookings.' });
+    }
+
+    const { parentId } = await getCompanyParentId(bus.operator);
+    const wallet = await Wallet.findOne({ operator: parentId }).select('balance');
+    const walletBalance = wallet ? wallet.balance : 0;
+    const minWalletBalance = settings?.minWalletBalance ?? 100;
+
+    if (walletBalance < minWalletBalance) {
+      return res.status(400).json({ message: 'This operator is not accepting new bookings right now' });
     }
 
     const handoverStop = bus.stops.id(handoverStopId);
@@ -209,11 +224,20 @@ router.get('/driver-cash-summary', authMiddleware, async (req, res) => {
     const assignedBuses = await Bus.find({ driver: req.user.userId }).select('_id');
     const busIds = assignedBuses.map((b) => b._id);
 
-    // Find all paid cash bookings for this driver's buses
+    // Find all paid cash bookings for this driver's buses (excluding cancelled)
+    // and filter to mid-road pickups only (origin branch cash stays at the branch)
     const cashBookings = await Booking.find({
       bus: { $in: busIds },
       paymentMethod: 'cash',
       paymentStatus: 'paid',
+      status: { $ne: 'cancelled' },
+    }).populate('bus', 'stops');
+
+    const midRoadCashBookings = cashBookings.filter((b) => {
+      const handoverStop = b.bus?.stops?.find(
+        (s) => s.placeName === b.handoverStop?.placeName
+      );
+      return handoverStop?.stopType !== 'branch';
     });
 
     const todayStr = new Date().toISOString().split('T')[0];
@@ -222,7 +246,7 @@ router.get('/driver-cash-summary', authMiddleware, async (req, res) => {
     let allTimeCashTotal = 0;
     let todayBookingsCount = 0;
 
-    cashBookings.forEach((b) => {
+    midRoadCashBookings.forEach((b) => {
       const fareAmount = Number(b.fare) || 0;
       allTimeCashTotal += fareAmount;
 
@@ -240,7 +264,7 @@ router.get('/driver-cash-summary', authMiddleware, async (req, res) => {
       todayCashTotal,
       allTimeCashTotal,
       todayBookingsCount,
-      totalCashBookingsCount: cashBookings.length,
+      totalCashBookingsCount: midRoadCashBookings.length,
     });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
@@ -264,12 +288,18 @@ router.get('/bus/:busId', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'You do not have permission to view bookings for this bus' });
     }
 
+    let callerIsParent = false;
+    if (req.user.role === 'operator') {
+      const parentInfo = await getCompanyParentId(req.user.userId);
+      callerIsParent = parentInfo.isParent;
+    }
+
     const bookings = await Booking.find({ bus: req.params.busId })
       .populate('customer', 'name mobile email')
       .populate('bus', 'busNumber journeyDate stops')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ bus, bookings });
+    res.status(200).json({ bus, bookings, callerIsParent });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -299,7 +329,8 @@ router.get('/operator-revenue', authMiddleware, async (req, res) => {
 
     const paidBookings = await Booking.find({
       bus: { $in: busIds },
-      paymentStatus: 'paid'
+      paymentStatus: 'paid',
+      status: { $ne: 'cancelled' },
     });
 
     const totalRevenue = paidBookings.reduce((sum, b) => sum + (b.fare || 0), 0);
@@ -334,22 +365,39 @@ router.get('/operator-revenue', authMiddleware, async (req, res) => {
     const branchBreakdown = Object.values(branchBreakdownMap);
 
     const revenueByMethod = {
+      cash: 0,
+      upi: 0,
       online: 0,
-      cash: 0
     };
 
     paidBookings.forEach((b) => {
-      if (b.paymentMethod === 'online') {
-        revenueByMethod.online += (b.fare || 0);
-      } else if (b.paymentMethod === 'cash') {
-        revenueByMethod.cash += (b.fare || 0);
+      const fare = b.fare || 0;
+      if (b.paymentMethod === 'cash') {
+        revenueByMethod.cash += fare;
+      } else if (b.paymentMethod === 'upi') {
+        revenueByMethod.upi += fare;
+      } else if (['card', 'netbanking', 'wallet', 'online'].includes(b.paymentMethod)) {
+        revenueByMethod.online += fare;
       }
     });
 
-    const settings = await PlatformSettings.findOne();
+    const [{ parentId }, settings] = await Promise.all([
+      getCompanyParentId(req.user.userId),
+      PlatformSettings.findOne(),
+    ]);
+    const wallet = parentId ? await Wallet.findOne({ operator: parentId }) : null;
+    const walletBalance = wallet ? wallet.balance : 0;
+    const minWalletBalance = settings?.minWalletBalance ?? 100;
+
     const platformCommissionFeePercentage = settings?.platformFeePercentage ?? 5.0;
-    const platformCommissionAmount = Math.round((totalRevenue * platformCommissionFeePercentage) / 100);
-    const netRevenueAfterCommission = totalRevenue - platformCommissionAmount;
+    const rawCommissionAmount = paidBookings.reduce((sum, b) => {
+      if (b.commissionDeducted === true && b.commissionAmount != null) {
+        return sum + Number(b.commissionAmount);
+      }
+      return sum + Math.round(((b.fare || 0) * platformCommissionFeePercentage) / 100);
+    }, 0);
+    const platformCommissionAmount = Math.round(rawCommissionAmount * 100) / 100;
+    const netRevenueAfterCommission = Math.round((totalRevenue - platformCommissionAmount) * 100) / 100;
 
     res.status(200).json({
       totalRevenue,
@@ -361,6 +409,9 @@ router.get('/operator-revenue', authMiddleware, async (req, res) => {
       thisMonthBookingsCount,
       revenueByMethod,
       branchBreakdown,
+      walletBalance,
+      minWalletBalance,
+      isLowBalance: walletBalance < minWalletBalance,
     });
 
   } catch (err) {
@@ -404,12 +455,14 @@ router.get('/bus-number/:busNumber', authMiddleware, async (req, res) => {
       ];
     }
 
+    const parentInfo = await getCompanyParentId(req.user.userId);
+
     const bookings = await Booking.find(query)
       .populate('customer', 'name mobile email')
       .populate('bus', 'busNumber journeyDate stops')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({ bookings });
+    res.status(200).json({ bookings, callerIsParent: parentInfo.isParent });
 
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
@@ -453,12 +506,22 @@ router.patch('/:bookingId/cancel', authMiddleware, async (req, res) => {
     booking.status = 'cancelled';
     booking.cancellationReason = 'customer_cancelled';
     if (booking.paymentStatus === 'paid') {
-      booking.refundNote = 'Full refund initiated for online payment (Customer Cancellation)';
+      booking.refundNote = 'Any amount paid at the branch will be refunded directly by the operator.';
     }
 
     await booking.save();
 
-    res.status(200).json({ message: 'Booking cancelled successfully', booking });
+    // Defensive path: customers can only cancel before pickup/received, so commissionDeducted
+    // is normally false here, but kept in case an already-deducted booking is cancelled.
+    let updatedBooking = booking;
+    if (booking.commissionDeducted) {
+      const refundResult = await refundCommissionForBooking(booking._id, req.user.userId, 'customer');
+      if (refundResult?.booking) {
+        updatedBooking = refundResult.booking;
+      }
+    }
+
+    res.status(200).json({ message: 'Booking cancelled successfully', booking: updatedBooking });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -494,12 +557,25 @@ router.patch('/:bookingId/mark-received', authMiddleware, async (req, res) => {
       return res.status(403).json({ message: 'Only the specific branch linked to the origin hub (or parent company operator) can mark this parcel as received.' });
     }
 
-    if (booking.status !== 'booking_confirmed') {
+    if (!['booking_confirmed', 'waiting_for_pickup'].includes(booking.status)) {
       return res.status(400).json({ message: `Cannot mark received: parcel is currently in '${booking.status.replace(/_/g, ' ')}' status.` });
     }
 
+    if (booking.paymentStatus !== 'paid') {
+      const { paymentMethod } = req.body || {};
+      if (!['cash', 'upi'].includes(paymentMethod)) {
+        return res.status(400).json({ message: "Please select payment method ('cash' or 'upi') collected from the customer." });
+      }
+      booking.paymentMethod = paymentMethod;
+      booking.paymentStatus = 'paid';
+    }
+
     booking.status = 'dropped_at_origin';
+    booking.waitingSince = null;
     await booking.save();
+
+    const deductionResult = await deductCommissionForBooking(booking._id, req.user.userId, 'operator');
+    const finalBooking = deductionResult?.booking || booking;
 
     await createNotification(
       booking.customer,
@@ -508,7 +584,7 @@ router.patch('/:bookingId/mark-received', authMiddleware, async (req, res) => {
       booking._id
     );
 
-    res.status(200).json({ message: 'Parcel marked as received at origin hub', booking });
+    res.status(200).json({ message: 'Parcel marked as received at origin hub', booking: finalBooking });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -668,6 +744,26 @@ router.patch('/:bookingId/status', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: `Invalid status update for driver: ${status}` });
     }
 
+    const forwardStatuses = ['collected', 'dropped_at_origin', 'in_transit', 'reached_destination'];
+    const isForwardTransition = forwardStatuses.includes(status);
+
+    if (isHandoverBranch) {
+      if (['in_transit', 'reached_destination'].includes(status) && booking.paymentStatus !== 'paid') {
+        return res.status(400).json({
+          message: 'Payment has not been collected. The origin branch must mark the parcel received first.',
+        });
+      }
+    } else if (isForwardTransition && booking.paymentStatus !== 'paid') {
+      const { paymentCollected, paymentMethod } = req.body || {};
+      if (paymentCollected !== true || !['cash', 'upi'].includes(paymentMethod)) {
+        return res.status(400).json({
+          message: "Roadside payment collection ('cash' or 'upi') must be confirmed before moving this parcel forward.",
+        });
+      }
+      booking.paymentStatus = 'paid';
+      booking.paymentMethod = paymentMethod;
+    }
+
     if (status === 'waiting_for_pickup') {
       if (!booking.waitingSince) {
         booking.waitingSince = new Date();
@@ -678,6 +774,18 @@ router.patch('/:bookingId/status', authMiddleware, async (req, res) => {
 
     booking.status = status;
     await booking.save();
+
+    let finalBooking = booking;
+    if (
+      booking.paymentStatus === 'paid' &&
+      !booking.commissionDeducted &&
+      ((!isHandoverBranch && isForwardTransition) || ['in_transit', 'reached_destination'].includes(status))
+    ) {
+      const deductionResult = await deductCommissionForBooking(booking._id, req.user.userId, 'driver');
+      if (deductionResult?.booking) {
+        finalBooking = deductionResult.booking;
+      }
+    }
 
     // Trigger in-app notification to customer
     const statusLabels = {
@@ -696,7 +804,7 @@ router.patch('/:bookingId/status', authMiddleware, async (req, res) => {
       booking._id
     );
 
-    res.status(200).json({ message: `Shipment status updated to ${status}`, booking });
+    res.status(200).json({ message: `Shipment status updated to ${status}`, booking: finalBooking });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -720,10 +828,30 @@ router.patch('/:bookingId/confirm-cash', authMiddleware, async (req, res) => {
       return res.status(400).json({ message: 'This booking is not marked for cash payment' });
     }
 
+    if (booking.paymentStatus === 'paid') {
+      return res.status(400).json({ message: 'Cash payment has already been confirmed for this booking' });
+    }
+
     booking.paymentStatus = 'paid';
     await booking.save();
 
-    res.status(200).json({ message: 'Cash payment confirmed as received', booking });
+    let finalBooking = booking;
+    const postPickupStatuses = [
+      'collected',
+      'dropped_at_origin',
+      'loaded_on_bus',
+      'in_transit',
+      'reached_destination',
+      'unloaded_at_destination',
+    ];
+    if (postPickupStatuses.includes(booking.status) && !booking.commissionDeducted) {
+      const deductionResult = await deductCommissionForBooking(booking._id, req.user.userId, 'driver');
+      if (deductionResult?.booking) {
+        finalBooking = deductionResult.booking;
+      }
+    }
+
+    res.status(200).json({ message: 'Cash payment confirmed as received', booking: finalBooking });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -800,6 +928,15 @@ router.patch('/:bookingId/verify-delivery', authMiddleware, async (req, res) => 
     }
     await booking.save();
 
+    // Final idempotent safety net: ensure no delivered parcel escapes commission
+    let finalBooking = booking;
+    if (!booking.commissionDeducted) {
+      const deductionResult = await deductCommissionForBooking(booking._id, req.user.userId, req.user.role);
+      if (deductionResult?.booking) {
+        finalBooking = deductionResult.booking;
+      }
+    }
+
     // Trigger in-app notification to customer
     await createNotification(
       booking.customer,
@@ -808,7 +945,7 @@ router.patch('/:bookingId/verify-delivery', authMiddleware, async (req, res) => 
       booking._id
     );
 
-    res.status(200).json({ message: 'Delivery verified successfully! Parcel delivered.', booking });
+    res.status(200).json({ message: 'Delivery verified successfully! Parcel delivered.', booking: finalBooking });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }
@@ -841,48 +978,6 @@ router.patch('/:bookingId/rate', authMiddleware, async (req, res) => {
     await booking.save();
 
     res.status(200).json({ message: 'Rating and review submitted successfully!', booking });
-  } catch (err) {
-    res.status(500).json({ message: 'Server error', error: err.message });
-  }
-});
-
-// Process Payment for Booking (Customer only)
-router.patch('/:bookingId/pay', authMiddleware, async (req, res) => {
-  try {
-    const { paymentMethod } = req.body;
-
-    if (!paymentMethod) {
-      return res.status(400).json({ message: 'Payment method is required' });
-    }
-
-    const booking = await Booking.findById(req.params.bookingId);
-    if (!booking) {
-      return res.status(404).json({ message: 'Booking not found' });
-    }
-
-    if (booking.customer.toString() !== req.user.userId) {
-      return res.status(403).json({ message: 'You can only process payment for your own bookings' });
-    }
-
-    if (booking.status === 'cancelled') {
-      return res.status(400).json({ message: 'Cannot process payment for a cancelled booking' });
-    }
-
-    if (paymentMethod === 'cash') {
-      booking.paymentMethod = 'cash';
-      booking.paymentStatus = 'pending';
-    } else {
-      booking.paymentMethod = paymentMethod;
-      booking.paymentStatus = 'paid';
-    }
-
-    await booking.save();
-
-    res.status(200).json({
-      message: paymentMethod === 'cash' ? 'Cash payment selection recorded' : 'Payment successful',
-      booking
-    });
-
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
   }

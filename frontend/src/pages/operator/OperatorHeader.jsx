@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../api/axios';
 import NotificationBell from '../../components/NotificationBell';
 import AnnouncementBanner from '../../components/AnnouncementBanner';
 import './OperatorHeader.css';
@@ -10,6 +11,36 @@ export default function OperatorHeader() {
   const navigate = useNavigate();
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [walletInfo, setWalletInfo] = useState({
+    balance: null,
+    isLow: false,
+    isParent: false,
+  });
+
+  useEffect(() => {
+    let active = true;
+    const fetchWalletSummary = async () => {
+      try {
+        const res = await api.get('/wallet/my-wallet');
+        if (active && res.data) {
+          setWalletInfo({
+            balance: res.data.balance ?? 0,
+            isLow: Boolean(res.data.isLow),
+            isParent: Boolean(res.data.isParent),
+          });
+        }
+      } catch {
+        // Silent fallback if wallet call fails
+      }
+    };
+
+    fetchWalletSummary();
+    window.addEventListener('wallet-updated', fetchWalletSummary);
+    return () => {
+      active = false;
+      window.removeEventListener('wallet-updated', fetchWalletSummary);
+    };
+  }, [location.pathname]);
 
   const handleLogout = () => {
     logout();
@@ -26,7 +57,8 @@ export default function OperatorHeader() {
     { to: '/operator/issues',        label: 'Issues',        exact: true  },
     { to: '/operator/drivers',       label: 'Drivers',       exact: true  },
     { to: '/operator/join-requests', label: 'Join Requests', exact: true },
-    ...(!user?.parentOperator ? [{ to: '/operator/manage-branches', label: 'Manage Branches', exact: true }] : []),
+    { to: '/operator/wallet',        label: 'Wallet',        exact: true, isWallet: true },
+    ...(walletInfo.isParent ? [{ to: '/operator/manage-branches', label: 'Manage Branches', exact: true }] : []),
   ];
 
   const isActive = (link) =>
@@ -67,6 +99,11 @@ export default function OperatorHeader() {
               className={`op-hdr__link${isActive(l) ? ' op-hdr__link--active' : ''}`}
             >
               {l.label}
+              {l.isWallet && walletInfo.balance !== null && (
+                <span className={`op-hdr__wallet-pill${walletInfo.isLow ? ' op-hdr__wallet-pill--low' : ''}`}>
+                  ₹{Number(walletInfo.balance).toLocaleString()}
+                </span>
+              )}
             </Link>
           ))}
         </nav>
@@ -108,7 +145,12 @@ export default function OperatorHeader() {
               className={`op-hdr__drawer-link${isActive(l) ? ' op-hdr__drawer-link--active' : ''}`}
               onClick={closeMenu}
             >
-              {l.label}
+              <span>{l.label}</span>
+              {l.isWallet && walletInfo.balance !== null && (
+                <span className={`op-hdr__wallet-pill${walletInfo.isLow ? ' op-hdr__wallet-pill--low' : ''}`}>
+                  ₹{Number(walletInfo.balance).toLocaleString()}
+                </span>
+              )}
             </Link>
           ))}
           <div className="op-hdr__drawer-divider" />

@@ -55,5 +55,8 @@ app.use('/api/complaint', complaintRoutes);
 const joinRequestRoutes = require('./routes/joinRequest');
 app.use('/api/join-request', joinRequestRoutes);
 
+const walletRoutes = require('./routes/wallet');
+app.use('/api/wallet', walletRoutes);
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
